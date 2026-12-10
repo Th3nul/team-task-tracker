@@ -3,6 +3,8 @@ package com.thenul.backend.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Table;
 import jakarta.persistence.Column;
 import java.time.OffsetDateTime;
@@ -13,6 +15,7 @@ import java.util.UUID;
 public class WorkspaceMember {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "workspace_id")
@@ -24,7 +27,7 @@ public class WorkspaceMember {
     @Column(name = "role")
     private String role;
 
-    @Column(name = "joined_at")
+    @Column(name = "joined_at", insertable = false, updatable = false)
     private OffsetDateTime joinedAt;
 
     public WorkspaceMember() {
