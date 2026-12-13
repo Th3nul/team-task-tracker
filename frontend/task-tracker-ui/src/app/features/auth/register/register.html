@@ -119,15 +119,21 @@
     <button
       appButton
       size="lg"
-      class="auth-submit"
+      class="auth-submit" [disabled]="loading() || !!successMessage()"
       type="submit"
     >
-      Create account
+      {{ loading() ? 'Creating account...' : 'Create account' }}
     </button>
 
-    @if (submitted()) {
-      <p class="auth-notice" role="status">
-        Form validated. Registration will be enabled in Phase 4.3.
+    @if (errorMessage()) {
+      <p class="auth-notice auth-error" role="alert">
+        {{ errorMessage() }}
+      </p>
+    }
+
+    @if (successMessage()) {
+      <p class="auth-notice auth-success" role="status">
+        {{ successMessage() }}
       </p>
     }
   </form>

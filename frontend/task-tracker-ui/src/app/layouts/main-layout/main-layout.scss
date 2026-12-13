@@ -289,3 +289,97 @@
     display: none;
   }
 }
+
+.account-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  min-width: 0;
+  border-radius: 8px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.account-summary:hover {
+  background: var(--color-hover);
+}
+
+.account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.account-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.account-details strong,
+.account-details small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-details strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.account-details small {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.avatar {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.logout-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  color: var(--color-danger);
+}
+
+.logout-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.sidebar-collapsed .account-details {
+  display: none;
+}
+
+.sidebar-collapsed .account-summary {
+  justify-content: center;
+  padding: 8px 0;
+}
+
+@media (max-width: 768px) {
+  .sidebar-collapsed .account-details {
+    display: flex;
+  }
+
+  .sidebar-collapsed .account-summary {
+    justify-content: flex-start;
+    padding: 10px;
+  }
+}

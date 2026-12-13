@@ -11,11 +11,12 @@ import {
   Validators
 } from '@angular/forms';
 
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService } from '../../../core/auth/auth.service';
+import { getAuthErrorMessage } from '../../../core/auth/auth-errors';
 import { Icon } from '../../../shared/components/icon/icon';
-import {
-  ButtonDirective
-} from '../../../shared/directives/button.directive';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 @Component({
   selector: 'app-login',
@@ -32,9 +33,12 @@ import {
 })
 export class Login {
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly showPassword = signal(false);
-  readonly submitted = signal(false);
+  readonly loading = signal(false);
+  readonly errorMessage = signal('');
 
   readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -45,15 +49,32 @@ export class Login {
     this.showPassword.update(value => !value);
   }
 
-  submit(): void {
-    this.submitted.set(false);
+  async submit(): Promise<void> {
+    if (this.loading()) {
+      return;
+    }
+
+    this.errorMessage.set('');
     this.form.markAllAsTouched();
 
     if (this.form.invalid) {
       return;
     }
 
-    // Supabase authentication will be connected in Phase 4.3.
-    this.submitted.set(true);
+    this.loading.set(true);
+
+    try {
+      await this.auth.login(this.form.getRawValue());
+
+      this.form.controls.password.reset();
+
+      await this.router.navigateByUrl('/dashboard', {
+        replaceUrl: true
+      });
+    } catch (error) {
+      this.errorMessage.set(getAuthErrorMessage(error));
+    } finally {
+      this.loading.set(false);
+    }
   }
 }

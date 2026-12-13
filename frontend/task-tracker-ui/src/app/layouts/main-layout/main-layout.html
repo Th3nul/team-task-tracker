@@ -96,6 +96,37 @@
     </nav>
 
     <div class="sidebar-footer">
+      <a
+        class="account-summary"
+        routerLink="/profile"
+        [attr.title]="currentProfile.fullName()"
+        aria-label="Open your profile"
+        (click)="closeMobileMenu()"
+      >
+        <span class="account-avatar">
+          {{ currentProfile.initials() }}
+        </span>
+
+        <span class="account-details">
+          <strong>{{ currentProfile.fullName() }}</strong>
+          <small>{{ auth.email() }}</small>
+        </span>
+      </a>
+
+      <button
+        class="nav-link logout-button"
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        [disabled]="signingOut()"
+        (click)="logout()"
+      >
+        <app-icon name="logout" [size]="18" />
+        <span class="nav-label">
+          {{ signingOut() ? 'Signing out...' : 'Sign out' }}
+        </span>
+      </button>
+
       <button
         class="nav-link collapse-button"
         type="button"
@@ -159,9 +190,9 @@
           routerLink="/profile"
           class="avatar"
           aria-label="Open profile"
-          title="Profile"
+          [attr.title]="currentProfile.fullName()"
         >
-          <app-icon name="user" [size]="17" />
+          {{ currentProfile.initials() }}
         </a>
       </div>
     </header>

@@ -1,1 +1,119 @@
-<p>profile works!</p>
+<section class="ui-page">
+  <header class="ui-page-header">
+    <div>
+      <h1 class="ui-page-title">Profile</h1>
+      <p class="ui-page-description">
+        Manage your personal information and account details.
+      </p>
+    </div>
+  </header>
+
+  @if (currentProfile.loading()) {
+    <div class="ui-card" role="status">
+      Loading your profile...
+    </div>
+  } @else if (currentProfile.error()) {
+    <div class="ui-card profile-error">
+      <p role="alert">{{ currentProfile.error() }}</p>
+
+      <button
+        appButton
+        variant="secondary"
+        type="button"
+        (click)="retry()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (currentProfile.profile()) {
+    <div class="ui-card profile-card">
+      <div class="profile-heading">
+        <div class="profile-avatar">
+          {{ currentProfile.initials() }}
+        </div>
+
+        <div>
+          <h2>{{ currentProfile.fullName() }}</h2>
+          <p>{{ auth.email() }}</p>
+        </div>
+      </div>
+
+      <form
+        [formGroup]="form"
+        (ngSubmit)="save()"
+        novalidate
+      >
+        <div class="ui-form-group">
+          <label class="ui-label" for="profile-name">
+            Full name
+          </label>
+
+          <input
+            class="ui-input"
+            id="profile-name"
+            formControlName="fullName"
+            autocomplete="name"
+            maxlength="100"
+            required
+            [readOnly]="saving()"
+            [attr.aria-invalid]="
+              form.controls.fullName.touched &&
+              form.controls.fullName.invalid
+            "
+            [attr.aria-describedby]="
+              form.controls.fullName.touched &&
+              form.controls.fullName.invalid
+                ? 'profile-name-error'
+                : null
+            "
+          />
+
+          @if (
+            form.controls.fullName.touched &&
+            form.controls.fullName.invalid
+          ) {
+            <p
+              class="ui-form-error"
+              id="profile-name-error"
+              role="alert"
+            >
+              Enter a valid full name of up to 100 characters.
+            </p>
+          }
+        </div>
+
+        <div class="ui-form-group">
+          <label class="ui-label" for="profile-email">
+            Email address
+          </label>
+
+          <input
+            class="ui-input"
+            id="profile-email"
+            type="email"
+            [value]="auth.email() ?? ''"
+            readonly
+          />
+
+          <p class="field-hint">
+            Your email is managed by your authentication account.
+          </p>
+        </div>
+
+        <div class="profile-actions">
+          <button
+            appButton
+            type="submit"
+            [disabled]="
+              saving() ||
+              form.invalid ||
+              !form.dirty
+            "
+          >
+            {{ saving() ? 'Saving...' : 'Save changes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</section>

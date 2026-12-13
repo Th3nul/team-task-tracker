@@ -1,2 +1,11 @@
-<router-outlet />
+@if (auth.initializationError()) {
+  <app-session-loader [failed]="true" />
+} @else {
+  <router-outlet />
+
+  @if (auth.loading()) {
+    <app-session-loader />
+  }
+}
+
 <app-toast-container />

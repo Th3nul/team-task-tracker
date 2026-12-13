@@ -69,15 +69,15 @@
     <button
       appButton
       size="lg"
-      class="auth-submit"
+      class="auth-submit" [disabled]="loading()"
       type="submit"
     >
-      Sign in
+      {{ loading() ? 'Signing in...' : 'Sign in' }}
     </button>
 
-    @if (submitted()) {
-      <p class="auth-notice" role="status">
-        Form validated. Authentication will be enabled in Phase 4.3.
+    @if (errorMessage()) {
+      <p class="auth-notice auth-error" role="alert">
+        {{ errorMessage() }}
       </p>
     }
   </form>

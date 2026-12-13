@@ -1,17 +1,40 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { provideRouter, Router } from '@angular/router';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
 import { Login } from './login';
+import { AuthService } from '../../../core/auth/auth.service';
 
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;
   let component: Login;
 
+  const auth = {
+    login: vi.fn()
+  };
+
+  const validData = {
+    email: 'test@example.com',
+    password: 'TestPassword123'
+  };
+
   beforeEach(async () => {
+    vi.resetAllMocks();
+    auth.login.mockResolvedValue(undefined);
+
     await TestBed.configureTestingModule({
       imports: [Login],
-      providers: [provideRouter([])]
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: auth
+        }
+      ]
     }).compileComponents();
+
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl')
+      .mockResolvedValue(true);
 
     fixture = TestBed.createComponent(Login);
     component = fixture.componentInstance;
@@ -28,8 +51,8 @@ describe('Login', () => {
 
   it('rejects an invalid email address', () => {
     component.form.setValue({
-      email: 'invalid-email',
-      password: 'TestPassword123'
+      ...validData,
+      email: 'invalid-email'
     });
 
     expect(component.form.controls.email.invalid).toBe(true);
@@ -37,38 +60,106 @@ describe('Login', () => {
 
   it('requires a password', () => {
     component.form.setValue({
-      email: 'test@example.com',
+      ...validData,
       password: ''
     });
 
     expect(component.form.controls.password.invalid).toBe(true);
   });
 
-  it('accepts valid credentials for form validation', () => {
-    component.form.setValue({
-      email: 'test@example.com',
-      password: 'TestPassword123'
-    });
+  it('accepts valid credentials', () => {
+    component.form.setValue(validData);
 
     expect(component.form.valid).toBe(true);
   });
 
-  it('rejects an invalid submission', () => {
-    component.submit();
+  it('rejects invalid submissions', async () => {
+    await component.submit();
 
-    expect(component.submitted()).toBe(false);
+    expect(auth.login).not.toHaveBeenCalled();
     expect(component.form.controls.email.touched).toBe(true);
   });
 
-  it('accepts a valid form submission', () => {
-    component.form.setValue({
-      email: 'test@example.com',
-      password: 'TestPassword123'
+  it('submits valid credentials', async () => {
+    component.form.setValue(validData);
+
+    await component.submit();
+
+    expect(auth.login).toHaveBeenCalledWith(validData);
+  });
+
+  it('redirects to dashboard after login', async () => {
+    component.form.setValue(validData);
+
+    await component.submit();
+
+    expect(
+      TestBed.inject(Router).navigateByUrl
+    ).toHaveBeenCalledWith('/dashboard', {
+      replaceUrl: true
+    });
+  });
+
+  it('clears the password after successful login', async () => {
+    component.form.setValue(validData);
+
+    await component.submit();
+
+    expect(component.form.controls.password.value).toBe('');
+  });
+
+  it('displays invalid credentials errors', async () => {
+    auth.login.mockRejectedValue({
+      code: 'invalid_credentials'
     });
 
-    component.submit();
+    component.form.setValue(validData);
 
-    expect(component.submitted()).toBe(true);
+    await component.submit();
+
+    expect(component.errorMessage()).toBe(
+      'Incorrect email address or password.'
+    );
+
+    expect(component.loading()).toBe(false);
+  });
+
+  it('does not redirect after failed login', async () => {
+    auth.login.mockRejectedValue(new Error('Failed'));
+
+    component.form.setValue(validData);
+
+    await component.submit();
+
+    expect(
+      TestBed.inject(Router).navigateByUrl
+    ).not.toHaveBeenCalled();
+  });
+
+  it('shows loading and prevents duplicate submissions', async () => {
+    let finish!: () => void;
+
+    auth.login.mockReturnValue(
+      new Promise<void>(resolve => {
+        finish = resolve;
+      })
+    );
+
+    component.form.setValue(validData);
+
+    const pending = component.submit();
+
+    expect(component.loading()).toBe(true);
+
+    await component.submit();
+
+    expect(auth.login).toHaveBeenCalledOnce();
+
+    finish();
+
+    await pending;
+
+    expect(component.loading()).toBe(false);
   });
 
   it('toggles password visibility', () => {

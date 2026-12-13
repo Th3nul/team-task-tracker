@@ -71,3 +71,13 @@
     padding: var(--space-5);
   }
 }
+
+.auth-error {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.auth-success {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}

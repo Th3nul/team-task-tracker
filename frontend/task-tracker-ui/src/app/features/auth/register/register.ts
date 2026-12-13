@@ -13,21 +13,20 @@ import {
   Validators
 } from '@angular/forms';
 
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService } from '../../../core/auth/auth.service';
+import { getAuthErrorMessage } from '../../../core/auth/auth-errors';
 import { Icon } from '../../../shared/components/icon/icon';
-import {
-  ButtonDirective
-} from '../../../shared/directives/button.directive';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 function passwordsMatch(
   control: AbstractControl
 ): ValidationErrors | null {
-  const password = control.get('password')?.value;
-  const confirmation = control.get('confirmPassword')?.value;
-
-  return password === confirmation
-    ? null
-    : { passwordMismatch: true };
+  return control.get('password')?.value ===
+    control.get('confirmPassword')?.value
+      ? null
+      : { passwordMismatch: true };
 }
 
 @Component({
@@ -45,9 +44,13 @@ function passwordsMatch(
 })
 export class Register {
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly showPassword = signal(false);
-  readonly submitted = signal(false);
+  readonly loading = signal(false);
+  readonly errorMessage = signal('');
+  readonly successMessage = signal('');
 
   readonly form = this.fb.group({
     fullName: ['', [
@@ -72,15 +75,48 @@ export class Register {
     this.showPassword.update(value => !value);
   }
 
-  submit(): void {
-    this.submitted.set(false);
+  async submit(): Promise<void> {
+    if (this.loading() || this.successMessage()) {
+      return;
+    }
+
+    this.errorMessage.set('');
     this.form.markAllAsTouched();
 
     if (this.form.invalid) {
       return;
     }
 
-    // Supabase registration will be connected in Phase 4.3.
-    this.submitted.set(true);
+    this.loading.set(true);
+
+    try {
+      const { fullName, email, password } =
+        this.form.getRawValue();
+
+      const result = await this.auth.register({
+        fullName,
+        email,
+        password
+      });
+
+      this.form.reset();
+
+      if (result.requiresEmailConfirmation) {
+        this.successMessage.set(
+          'If registration is available for this email, ' +
+          'check your inbox for a confirmation link.'
+        );
+
+        return;
+      }
+
+      await this.router.navigateByUrl('/dashboard', {
+        replaceUrl: true
+      });
+    } catch (error) {
+      this.errorMessage.set(getAuthErrorMessage(error));
+    } finally {
+      this.loading.set(false);
+    }
   }
 }

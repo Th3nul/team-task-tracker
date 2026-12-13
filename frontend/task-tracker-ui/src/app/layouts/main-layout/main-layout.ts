@@ -1,7 +1,12 @@
+import { AuthService } from '../../core/auth/auth.service';
+import { CurrentProfileService } from '../../core/services/current-profile.service';
+import { ToastService } from '../../core/services/toast.service';
+
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   signal,
@@ -9,6 +14,7 @@ import {
 } from '@angular/core';
 
 import {
+  Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet
@@ -34,7 +40,7 @@ interface NavigationItem {
   standalone: true,
   imports: [
     RouterOutlet,
-    RouterLink,
+  RouterLink,
     RouterLinkActive,
     A11yModule,
     Icon
@@ -45,6 +51,13 @@ interface NavigationItem {
 })
 export class MainLayout {
   readonly theme = inject(ThemeService);
+  readonly auth = inject(AuthService);
+  readonly currentProfile = inject(CurrentProfileService);
+
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  readonly signingOut = signal(false);
 
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
@@ -83,6 +96,19 @@ export class MainLayout {
   ];
 
   constructor() {
+    effect(() => {
+      const userId = this.auth.userId();
+
+      if (userId) {
+        void this.currentProfile.load();
+      } else {
+        this.currentProfile.clear();
+        void this.router.navigateByUrl('/login', {
+          replaceUrl: true
+        });
+      }
+    });
+
     this.breakpointObserver
       .observe('(max-width: 768px)')
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -95,6 +121,34 @@ export class MainLayout {
 
   get pageTitle(): string {
     return this.title.getTitle().split(' | ')[0] || 'Overview';
+  }
+
+  async logout(): Promise<void> {
+    if (this.signingOut()) {
+      return;
+    }
+
+    this.signingOut.set(true);
+
+    try {
+      await this.auth.logout();
+
+      this.currentProfile.clear();
+      this.mobileOpen.set(false);
+
+      await this.router.navigateByUrl('/login', {
+        replaceUrl: true
+      });
+
+      this.toast.success('Signed out successfully');
+    } catch {
+      this.toast.error(
+        'Sign out failed',
+        'Please try again.'
+      );
+    } finally {
+      this.signingOut.set(false);
+    }
   }
 
   toggleSidebar(): void {

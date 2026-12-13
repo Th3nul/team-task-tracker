@@ -1,9 +1,12 @@
+import { authGuard } from './core/guards/auth.guard';
+import { guestGuard } from './core/guards/guest.guard';
+
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () =>
+    canActivate: [guestGuard], canActivateChild: [guestGuard], loadComponent: () =>
       import('./layouts/auth-layout/auth-layout')
         .then(m => m.AuthLayout),
     children: [
@@ -25,7 +28,7 @@ export const routes: Routes = [
   },
   {
     path: '',
-    loadComponent: () =>
+    canActivate: [authGuard], canActivateChild: [authGuard], loadComponent: () =>
       import('./layouts/main-layout/main-layout')
         .then(m => m.MainLayout),
     children: [
