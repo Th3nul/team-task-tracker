@@ -1,25 +1,174 @@
 <section class="ui-page">
-  <div class="ui-page-header">
+  <header class="dashboard-header">
     <div>
-      <h1 class="ui-page-title">Overview</h1>
+      <h1 class="ui-page-title">
+        Welcome back, {{ profile.fullName() }}
+      </h1>
+
       <p class="ui-page-description">
-        Manage your team's work in one place.
+        Here's an overview of your workspaces.
       </p>
+    </div>
+
+    <button
+      appButton
+      variant="secondary"
+      type="button"
+      [disabled]="store.loading()"
+      (click)="refresh()"
+    >
+      {{ store.loading() ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </header>
+
+  <div class="summary-grid">
+    <div class="ui-card summary-card">
+      <div class="summary-label">
+        Total workspaces
+        <app-icon name="workspace" [size]="20" />
+      </div>
+
+      <strong class="summary-value">
+        @if (store.loading() && !store.loaded()) {
+          ...
+        } @else if (store.error() || !store.loaded()) {
+          Unavailable
+        } @else {
+          {{ store.total() }}
+        }
+      </strong>
+
+      <p>Your accessible workspaces</p>
+    </div>
+
+    <div class="ui-card summary-card">
+      <div class="summary-label">
+        Quick access
+        <app-icon name="plus" [size]="20" />
+      </div>
+
+      <button
+        appButton
+        type="button"
+        [disabled]="creating()"
+        (click)="openCreateDialog()"
+      >
+        <app-icon name="plus" [size]="16" />
+        New workspace
+      </button>
+
+      <p>Organize your team's work</p>
     </div>
   </div>
 
-  <div class="ui-card welcome-card">
-    <span class="welcome-label">TEAM TASK TRACKER</span>
+  <section class="dashboard-section">
+    <div class="section-heading">
+      <h2>Recent workspaces</h2>
 
-    <h2>Welcome to your workspace</h2>
+      <a routerLink="/workspaces">
+        View all
+        <app-icon name="chevronRight" [size]="16" />
+      </a>
+    </div>
 
-    <p>
-      Organize projects, collaborate with your team
-      and track tasks from a single workspace.
-    </p>
+    @if (store.loading()) {
+      <div class="ui-card state-card" role="status">
+        <div class="loading-spinner"></div>
+        <p>Loading your workspaces...</p>
+      </div>
+    } @else if (store.error()) {
+      <div class="ui-card state-card" role="alert">
+        <app-icon name="alert" [size]="28" />
 
-    <span class="development-label">
-      Dashboard features coming in Phase 4.4
-    </span>
-  </div>
+        <h3>Unable to load workspaces</h3>
+
+        <p>{{ store.error() }}</p>
+
+        <button
+          appButton
+          variant="secondary"
+          type="button"
+          (click)="refresh()"
+        >
+          Try again
+        </button>
+      </div>
+    } @else if (store.loaded()) {
+      @if (store.recentWorkspaces().length === 0) {
+        <div class="ui-card state-card">
+          <app-icon name="workspace" [size]="36" />
+
+          <h3>No workspaces yet</h3>
+
+          <p>Create your first workspace to get started.</p>
+
+          <button
+            appButton
+            type="button"
+            [disabled]="creating()"
+            (click)="openCreateDialog()"
+          >
+            <app-icon name="plus" [size]="16" />
+            Create workspace
+          </button>
+        </div>
+      } @else {
+        <div class="ui-card workspace-list">
+          @for (
+            workspace of store.recentWorkspaces();
+            track workspace.id
+          ) {
+            <a
+              class="workspace-row"
+              [routerLink]="['/workspaces', workspace.id]"
+            >
+              <span class="workspace-avatar">
+                {{ initials(workspace.name) }}
+              </span>
+
+              <div class="workspace-content">
+                <strong>{{ workspace.name }}</strong>
+
+                <p>
+                  {{ workspace.description || 'No description provided.' }}
+                </p>
+
+                <small>
+                  Updated {{ workspace.updatedAt | date:'mediumDate' }}
+                </small>
+              </div>
+
+              <app-icon name="chevronRight" [size]="18" />
+            </a>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <section class="dashboard-section">
+    <div class="section-heading">
+      <h2>Quick navigation</h2>
+    </div>
+
+    <div class="ui-card navigation-list">
+      <a class="navigation-row" routerLink="/workspaces">
+        <app-icon name="workspace" [size]="20" />
+        <span>Manage workspaces</span>
+        <app-icon name="chevronRight" [size]="16" />
+      </a>
+
+      <a class="navigation-row" routerLink="/profile">
+        <app-icon name="user" [size]="20" />
+        <span>Your profile</span>
+        <app-icon name="chevronRight" [size]="16" />
+      </a>
+
+      <a class="navigation-row" routerLink="/settings">
+        <app-icon name="settings" [size]="20" />
+        <span>Settings</span>
+        <app-icon name="chevronRight" [size]="16" />
+      </a>
+    </div>
+  </section>
 </section>

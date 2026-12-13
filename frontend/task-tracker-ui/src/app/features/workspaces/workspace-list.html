@@ -1,1 +1,163 @@
-<p>workspace-list works!</p>
+<section class="ui-page">
+  <div class="ui-page-header">
+    <div>
+      <h1 class="ui-page-title">Workspaces</h1>
+
+      <p class="ui-page-description">
+        Manage and organize your team's work.
+      </p>
+    </div>
+
+    <button
+      appButton
+      type="button"
+      [disabled]="creating()" (click)="openCreateDialog()"
+    >
+      <app-icon name="plus" [size]="16" />
+      New workspace
+    </button>
+  </div>
+
+  <div class="workspace-toolbar">
+    <div class="search-field">
+      <app-icon name="search" [size]="18" />
+
+      <input
+        type="search"
+        placeholder="Search workspaces..."
+        aria-label="Search workspaces"
+        [value]="query()"
+        (input)="search($event)"
+      />
+
+      @if (query()) {
+        <button
+          class="clear-search"
+          type="button"
+          aria-label="Clear search"
+          (click)="clearSearch()"
+        >
+          <app-icon name="close" [size]="16" />
+        </button>
+      }
+    </div>
+
+    <button
+      appButton
+      variant="secondary"
+      type="button"
+      [disabled]="store.loading()"
+      (click)="retry()"
+    >
+      Refresh
+    </button>
+  </div>
+
+  @if (store.loading()) {
+    <div class="workspace-grid" role="status"
+         aria-label="Loading workspaces">
+      @for (item of [1, 2, 3]; track item) {
+        <div class="ui-card skeleton-card">
+          <div class="skeleton skeleton-avatar"></div>
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-text"></div>
+        </div>
+      }
+    </div>
+  } @else if (store.error()) {
+    <div class="ui-card state-card" role="alert">
+      <app-icon name="alert" [size]="32" />
+
+      <h2>Unable to load workspaces</h2>
+
+      <p>{{ store.error() }}</p>
+
+      <button appButton type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  } @else if (store.loaded()) {
+    @if (store.total() === 0) {
+      <div class="ui-card state-card">
+        <div class="state-icon">
+          <app-icon name="workspace" [size]="30" />
+        </div>
+
+        <h2>No workspaces yet</h2>
+
+        <p>
+          Your workspaces will appear here once you
+          create one or join a team.
+        </p>
+
+        <button
+          appButton
+          type="button"
+          [disabled]="creating()"
+          (click)="openCreateDialog()"
+        >
+          <app-icon name="plus" [size]="16" />
+          Create your first workspace
+        </button>
+      </div>
+    } @else if (filteredWorkspaces().length === 0) {
+      <div class="ui-card state-card">
+        <app-icon name="search" [size]="32" />
+
+        <h2>No matching workspaces</h2>
+
+        <p>Try a different search term.</p>
+
+        <button
+          appButton
+          variant="secondary"
+          type="button"
+          (click)="clearSearch()"
+        >
+          Clear search
+        </button>
+      </div>
+    } @else {
+      <div class="workspace-section-label" aria-live="polite">
+        WORKSPACES
+        <span>{{ filteredWorkspaces().length }}</span>
+      </div>
+
+      <div class="workspace-grid">
+        @for (
+          workspace of filteredWorkspaces();
+          track workspace.id
+        ) {
+          <a
+            class="ui-card workspace-card"
+            [routerLink]="['/workspaces', workspace.id]"
+          >
+            <div class="workspace-card-top">
+              <div class="workspace-avatar">
+                {{ initials(workspace.name) }}
+              </div>
+
+              <app-icon name="chevronRight" [size]="18" />
+            </div>
+
+            <div class="workspace-card-content">
+              <h2>{{ workspace.name }}</h2>
+
+              <p>
+                {{ workspace.description || 'No description' }}
+              </p>
+            </div>
+
+            <div class="workspace-card-footer">
+              <app-icon name="clock" [size]="14" />
+
+              <span>
+                Updated {{ workspace.updatedAt | date:'mediumDate' }}
+              </span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  }
+</section>

@@ -1,0 +1,91 @@
+<div class="workspace-dialog">
+  <div class="dialog-header">
+    <h2>{{ editing ? 'Edit workspace' : 'Create workspace' }}</h2>
+
+    <button
+      appButton
+      variant="ghost"
+      type="button"
+      aria-label="Close dialog"
+      [disabled]="saving()"
+      (click)="cancel()"
+    >
+      <app-icon name="close" [size]="18" />
+    </button>
+  </div>
+
+  <p class="dialog-description">
+    {{ editing ? 'Update your workspace information.' : 'Create a dedicated space for your team.' }}
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="form-field">
+      <label for="workspace-name">Workspace name *</label>
+
+      <input
+        id="workspace-name"
+        type="text"
+        formControlName="name"
+        placeholder="e.g. Engineering Team"
+        maxlength="100"
+        required
+        [readOnly]="saving()"
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+        aria-describedby="workspace-name-error"
+      />
+
+      <div id="workspace-name-error">
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <span class="field-error">
+            Enter a workspace name between 1 and 100 characters.
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="workspace-description">
+        Description (optional)
+      </label>
+
+      <textarea
+        id="workspace-description"
+        formControlName="description"
+        placeholder="What is this workspace for?"
+        rows="4"
+        maxlength="1000"
+        [readOnly]="saving()"
+      ></textarea>
+
+      <span class="character-count">
+        {{ form.controls.description.value.length }}/1000
+      </span>
+    </div>
+
+    @if (error()) {
+      <div class="dialog-error" role="alert">
+        {{ error() }}
+      </div>
+    }
+
+    <div class="dialog-actions">
+      <button
+        appButton
+        variant="secondary"
+        type="button"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        Cancel
+      </button>
+
+      <button
+        appButton
+        type="submit"
+        [disabled]="saving()"
+      >
+        {{ saving() ? 'Saving...' : (editing ? 'Save changes' : 'Create workspace') }}
+      </button>
+    </div>
+  </form>
+</div>

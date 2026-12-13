@@ -1,1 +1,167 @@
-<p>workspace-detail works!</p>
+<section class="ui-page">
+  <a class="back-link" routerLink="/workspaces">
+    <app-icon name="chevronLeft" [size]="16" />
+    All workspaces
+  </a>
+
+  @if (loading()) {
+    <div class="ui-card state-card" role="status">
+      <div class="loading-spinner"></div>
+      <p>Loading workspace...</p>
+    </div>
+  } @else if (error()) {
+    <div class="ui-card state-card" role="alert">
+      <app-icon name="alert" [size]="32" />
+
+      <h2>Unable to open workspace</h2>
+
+      <p>{{ error() }}</p>
+
+      <button appButton type="button" (click)="retry()">
+        Try again
+      </button>
+
+      <a routerLink="/workspaces">Return to workspaces</a>
+    </div>
+  } @else if (details(); as data) {
+    <div class="workspace-heading">
+      <div class="workspace-avatar">
+        {{ initials() }}
+      </div>
+
+      <div class="heading-content">
+        <h1 class="ui-page-title">
+          {{ data.workspace.name }}
+        </h1>
+
+        <p class="ui-page-description">
+          Workspace overview
+        </p>
+      </div>
+
+      <span class="role-badge">
+        {{ data.role }}
+      </span>
+    </div>
+
+    @if (canEdit() || canDelete()) {
+      <div class="workspace-actions">
+        @if (canEdit()) {
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            [disabled]="busy()"
+            (click)="editWorkspace()"
+          >
+            <app-icon name="edit" [size]="16" />
+            Edit workspace
+          </button>
+        }
+
+        @if (canDelete()) {
+          <button
+            appButton
+            variant="danger"
+            type="button"
+            [disabled]="busy()"
+            (click)="deleteWorkspace()"
+          >
+            <app-icon name="trash" [size]="16" />
+            Delete workspace
+          </button>
+        }
+      </div>
+    }
+
+    <p class="workspace-description">
+      {{ data.workspace.description || 'No description provided.' }}
+    </p>
+
+    <div class="overview-grid">
+      <a
+        class="ui-card overview-card"
+        [routerLink]="['/workspaces', data.workspace.id, 'projects']"
+      >
+        <div class="stat-label">
+          <app-icon name="folder" [size]="20" />
+          Projects
+        </div>
+
+        <strong class="stat-value">
+          {{ data.projectCount ?? 'Unavailable' }}
+        </strong>
+
+        <div class="card-link">
+          View projects
+          <app-icon name="chevronRight" [size]="16" />
+        </div>
+      </a>
+
+      <a
+        class="ui-card overview-card"
+        [routerLink]="['/workspaces', data.workspace.id, 'members']"
+      >
+        <div class="stat-label">
+          <app-icon name="users" [size]="20" />
+          Members
+        </div>
+
+        <strong class="stat-value">
+          {{ data.memberCount ?? 'Unavailable' }}
+        </strong>
+
+        <div class="card-link">
+          View members
+          <app-icon name="chevronRight" [size]="16" />
+        </div>
+      </a>
+    </div>
+
+    @if (data.projectCount === null || data.memberCount === null) {
+      <div class="ui-card partial-warning" role="status">
+        Some workspace statistics could not be loaded.
+
+        <button
+          appButton
+          variant="secondary"
+          type="button"
+          (click)="retry()"
+        >
+          Retry
+        </button>
+      </div>
+    }
+
+    <div class="ui-card information-card">
+      <h2>Workspace information</h2>
+
+      <dl>
+        <div class="information-row">
+          <dt>Created</dt>
+          <dd>{{ data.workspace.createdAt | date:'mediumDate' }}</dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Last updated</dt>
+          <dd>{{ data.workspace.updatedAt | date:'mediumDate' }}</dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Your role</dt>
+          <dd>{{ data.role }}</dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Edit permission</dt>
+          <dd>{{ canEdit() ? 'Allowed' : 'Not allowed' }}</dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Delete permission</dt>
+          <dd>{{ canDelete() ? 'Allowed' : 'Not allowed' }}</dd>
+        </div>
+      </dl>
+    </div>
+  }
+</section>

@@ -1,38 +1,201 @@
-.welcome-card {
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.dashboard-header h1 {
+  overflow-wrap: anywhere;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.summary-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-4);
-  padding: var(--space-8);
-  background: linear-gradient(
-    135deg,
-    var(--color-primary-soft),
-    var(--color-surface) 70%
-  );
+  padding: var(--space-5);
 }
 
-.welcome-label {
-  color: var(--color-text-muted);
-  font-size: var(--font-xs);
-  font-weight: 600;
-  letter-spacing: 1px;
-}
-
-h2 {
-  font-size: var(--font-xl);
-  font-weight: 600;
-  letter-spacing: -0.5px;
-}
-
-p {
-  max-width: 480px;
+.summary-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
   color: var(--color-text-secondary);
 }
 
-.development-label {
-  padding: 6px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+.summary-value {
+  font-size: 32px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.summary-card p {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.dashboard-section {
+  margin-top: var(--space-8);
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.section-heading h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.section-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.section-heading a:hover {
+  color: var(--color-text);
+}
+
+.workspace-list,
+.navigation-list {
+  padding: 0;
+  overflow: hidden;
+}
+
+.workspace-row,
+.navigation-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  text-decoration: none;
+  color: var(--color-text);
+  transition: background 120ms;
+}
+
+.workspace-row + .workspace-row,
+.navigation-row + .navigation-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.workspace-row:hover,
+.navigation-row:hover {
+  background: var(--color-hover);
+}
+
+.workspace-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary, white);
+  font-weight: 600;
+}
+
+.workspace-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.workspace-content strong {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.workspace-content p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.workspace-content small {
+  display: block;
   color: var(--color-text-muted);
-  font-size: var(--font-xs);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.navigation-row span {
+  flex: 1;
+}
+
+.navigation-row app-icon,
+.workspace-row > app-icon {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.state-card p {
+  color: var(--color-text-secondary);
+}
+
+.loading-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-header {
+    flex-direction: column;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-row {
+    gap: var(--space-3);
+  }
+
+  .summary-card button {
+    width: 100%;
+  }
 }
