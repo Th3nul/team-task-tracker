@@ -1,0 +1,32 @@
+<div class="auth-shell">
+  <header class="auth-header">
+    <div class="brand">
+      <span class="brand-logo">
+        <app-icon name="board" [size]="22" />
+      </span>
+
+      <span>Task Tracker</span>
+    </div>
+
+    <button
+      class="ui-icon-button"
+      type="button"
+      [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+      (click)="theme.toggleTheme()"
+    >
+      <app-icon
+        [name]="theme.isDark() ? 'sun' : 'moon'"
+      />
+    </button>
+  </header>
+
+  <main class="auth-main">
+    <div class="auth-content">
+      <router-outlet />
+    </div>
+  </main>
+
+  <footer class="auth-footer">
+    Organize. Collaborate. Deliver.
+  </footer>
+</div>

@@ -1,1 +1,139 @@
-<p>register works!</p>
+<section class="auth-card">
+  <h1 class="auth-title">Create your account</h1>
+
+  <p class="auth-description">
+    Start organizing your team's work
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="ui-form-group">
+      <label class="ui-label" for="register-name">
+        Full name
+      </label>
+
+      <input
+        class="ui-input"
+        id="register-name"
+        formControlName="fullName"
+        placeholder="Your full name"
+        autocomplete="name"
+        maxlength="100"
+        required
+        [attr.aria-invalid]="form.controls.fullName.touched && form.controls.fullName.invalid"
+      />
+
+      @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+        <p class="ui-form-error" role="alert">
+          Enter your full name.
+        </p>
+      }
+    </div>
+
+    <div class="ui-form-group">
+      <label class="ui-label" for="register-email">
+        Email address
+      </label>
+
+      <input
+        class="ui-input"
+        id="register-email"
+        type="email"
+        formControlName="email"
+        placeholder="you@example.com"
+        autocomplete="email"
+        required
+        [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+      />
+
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <p class="ui-form-error" role="alert">
+          Enter a valid email address.
+        </p>
+      }
+    </div>
+
+    <div class="ui-form-group">
+      <label class="ui-label" for="register-password">
+        Password
+      </label>
+
+      <div class="auth-password-field">
+        <input
+          class="ui-input"
+          id="register-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          placeholder="At least 8 characters"
+          autocomplete="new-password"
+          required
+          [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+        />
+
+        <button
+          class="ui-icon-button"
+          type="button"
+          [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          [attr.aria-pressed]="showPassword()"
+          (click)="togglePassword()"
+        >
+          <app-icon name="eye" [size]="18" />
+        </button>
+      </div>
+
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <p class="ui-form-error" role="alert">
+          Use at least 8 characters.
+        </p>
+      }
+    </div>
+
+    <div class="ui-form-group">
+      <label class="ui-label" for="register-confirm">
+        Confirm password
+      </label>
+
+      <input
+        class="ui-input"
+        id="register-confirm"
+        [type]="showPassword() ? 'text' : 'password'"
+        formControlName="confirmPassword"
+        placeholder="Repeat your password"
+        autocomplete="new-password"
+        required
+        [attr.aria-invalid]="form.controls.confirmPassword.touched && (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'))"
+      />
+
+      @if (form.controls.confirmPassword.touched) {
+        @if (form.controls.confirmPassword.hasError('required')) {
+          <p class="ui-form-error" role="alert">
+            Confirm your password.
+          </p>
+        } @else if (form.hasError('passwordMismatch')) {
+          <p class="ui-form-error" role="alert">
+            Passwords do not match.
+          </p>
+        }
+      }
+    </div>
+
+    <button
+      appButton
+      size="lg"
+      class="auth-submit"
+      type="submit"
+    >
+      Create account
+    </button>
+
+    @if (submitted()) {
+      <p class="auth-notice" role="status">
+        Form validated. Registration will be enabled in Phase 4.3.
+      </p>
+    }
+  </form>
+
+  <p class="auth-switch">
+    Already have an account?
+    <a routerLink="/login">Sign in</a>
+  </p>
+</section>

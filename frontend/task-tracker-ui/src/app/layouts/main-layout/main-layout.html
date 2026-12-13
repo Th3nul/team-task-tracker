@@ -1,0 +1,173 @@
+<div
+  class="app-shell"
+  [class.sidebar-collapsed]="collapsed()"
+  [class.mobile-open]="mobileOpen()"
+  (keydown.escape)="closeMobileMenu()"
+>
+  <a class="skip-link" href="#main-content">
+    Skip to content
+  </a>
+
+  @if (mobileOpen()) {
+    <button
+      class="mobile-backdrop"
+      tabindex="-1"
+      type="button"
+      aria-label="Close navigation"
+      (click)="closeMobileMenu()"
+    ></button>
+  }
+
+  <aside
+    class="sidebar"
+    id="main-sidebar"
+    [cdkTrapFocus]="mobileOpen()"
+    [cdkTrapFocusAutoCapture]="mobileOpen()"
+    [attr.role]="mobileOpen() ? 'dialog' : null"
+    [attr.aria-modal]="mobileOpen() ? 'true' : null"
+    [attr.aria-label]="mobileOpen() ? 'Navigation menu' : null"
+  >
+    <div class="brand">
+      <a
+        routerLink="/dashboard"
+        class="brand-link"
+        aria-label="Task Tracker home"
+        (click)="closeMobileMenu()"
+      >
+        <span class="brand-logo">
+          <app-icon name="board" [size]="21" />
+        </span>
+
+        <span class="brand-text">
+          <strong>Task Tracker</strong>
+          <small>Team workspace</small>
+        </span>
+      </a>
+
+      <button
+        cdkFocusInitial
+        class="ui-icon-button mobile-close"
+        type="button"
+        aria-label="Close navigation"
+        (click)="closeMobileMenu()"
+      >
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    <nav class="navigation" aria-label="Main navigation">
+      <div class="nav-section">
+        <p class="section-label">Workspace</p>
+
+        @for (item of navigation; track item.route) {
+          <a
+            class="nav-link"
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [attr.aria-label]="item.label"
+            [attr.title]="item.label"
+            (click)="closeMobileMenu()"
+          >
+            <app-icon [name]="item.icon" [size]="18" />
+            <span class="nav-label">{{ item.label }}</span>
+          </a>
+        }
+      </div>
+
+      <div class="nav-section">
+        <p class="section-label">Account</p>
+
+        @for (item of accountNavigation; track item.route) {
+          <a
+            class="nav-link"
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [attr.aria-label]="item.label"
+            [attr.title]="item.label"
+            (click)="closeMobileMenu()"
+          >
+            <app-icon [name]="item.icon" [size]="18" />
+            <span class="nav-label">{{ item.label }}</span>
+          </a>
+        }
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button
+        class="nav-link collapse-button"
+        type="button"
+        [attr.aria-expanded]="!collapsed()"
+        aria-controls="main-sidebar"
+        [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        (click)="toggleSidebar()"
+      >
+        <app-icon
+          [name]="collapsed() ? 'chevronRight' : 'sidebar'"
+          [size]="18"
+        />
+        <span class="nav-label">Collapse sidebar</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-area" [attr.inert]="mobileOpen() ? '' : null">
+    <header class="topbar">
+      <div class="header-left">
+        <button
+          #mobileMenuButton
+          class="ui-icon-button mobile-menu"
+          type="button"
+          aria-label="Toggle navigation"
+          aria-controls="main-sidebar"
+          [attr.aria-expanded]="mobileOpen()"
+          (click)="toggleMobileMenu()"
+        >
+          <app-icon name="menu" />
+        </button>
+
+        <span class="breadcrumb-parent">Workspace</span>
+        <app-icon
+          class="breadcrumb-separator"
+          name="chevronRight"
+          [size]="14"
+        />
+        <span class="breadcrumb-current">
+          {{ pageTitle }}
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <button
+          class="ui-icon-button"
+          type="button"
+          [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+          [attr.title]="theme.isDark() ? 'Light mode' : 'Dark mode'"
+          (click)="theme.toggleTheme()"
+        >
+          <app-icon
+            [name]="theme.isDark() ? 'sun' : 'moon'"
+            [size]="19"
+          />
+        </button>
+
+        <span class="header-divider"></span>
+
+        <a
+          routerLink="/profile"
+          class="avatar"
+          aria-label="Open profile"
+          title="Profile"
+        >
+          <app-icon name="user" [size]="17" />
+        </a>
+      </div>
+    </header>
+
+    <main class="page-content" id="main-content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

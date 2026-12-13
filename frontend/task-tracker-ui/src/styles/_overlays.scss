@@ -1,0 +1,9 @@
+@use '@angular/cdk/overlay-prebuilt.css';
+
+.app-dialog-backdrop {
+  background: var(--color-overlay);
+}
+
+.cdk-overlay-container {
+  z-index: var(--z-modal);
+}
