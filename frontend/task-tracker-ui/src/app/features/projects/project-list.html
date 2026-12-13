@@ -1,1 +1,190 @@
-<p>project-list works!</p>
+<section class="ui-page">
+
+  <a
+    class="back-link"
+    [routerLink]="['/workspaces', workspaceId()]"
+  >
+    <app-icon name="chevronLeft" [size]="16" />
+    Back to workspace
+  </a>
+
+  <div class="project-header">
+    <div>
+      <h1 class="ui-page-title">Projects</h1>
+
+      <p class="ui-page-description">
+        @if (store.workspace(); as workspace) {
+          Manage projects in {{ workspace.name }}.
+        } @else {
+          Organize and manage workspace projects.
+        }
+      </p>
+    </div>
+
+    @if (store.canCreate()) {
+      <button
+        appButton
+        type="button"
+        [disabled]="creating()" (click)="openCreateDialog()"
+      >
+        <app-icon name="plus" [size]="16" />
+        New project
+      </button>
+    }
+  </div>
+
+  @if (store.loaded()) {
+    <div class="workspace-summary">
+      <span>
+        {{ store.total() }}
+        {{ store.total() === 1 ? 'project' : 'projects' }}
+      </span>
+
+      <span class="role-badge">
+        {{ store.role() }}
+      </span>
+    </div>
+  }
+
+  <div class="project-toolbar">
+    <div class="search-field">
+      <app-icon name="search" [size]="18" />
+
+      <input
+        type="search"
+        aria-label="Search projects"
+        placeholder="Search projects..."
+        [value]="query()"
+        (input)="search($event)"
+      />
+
+      @if (query()) {
+        <button
+          type="button"
+          class="clear-search"
+          aria-label="Clear search"
+          (click)="clearSearch()"
+        >
+          <app-icon name="close" [size]="16" />
+        </button>
+      }
+    </div>
+
+    <button
+      appButton
+      variant="secondary"
+      type="button"
+      [disabled]="store.loading()"
+      (click)="retry()"
+    >
+      Refresh
+    </button>
+  </div>
+
+  @if (store.loading()) {
+    <div class="project-grid" role="status" aria-label="Loading projects">
+      @for (item of [1, 2, 3]; track item) {
+        <div class="ui-card skeleton-card">
+          <div class="skeleton skeleton-avatar"></div>
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-text"></div>
+          <div class="skeleton skeleton-text short"></div>
+        </div>
+      }
+    </div>
+  } @else if (store.error()) {
+    <div class="ui-card state-card" role="alert">
+      <app-icon name="alert" [size]="32" />
+
+      <h2>Unable to load projects</h2>
+
+      <p>{{ store.error() }}</p>
+
+      <button appButton type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  } @else if (store.loaded()) {
+
+    @if (store.total() === 0) {
+      <div class="ui-card state-card">
+        <app-icon name="folder" [size]="40" />
+
+        <h2>No projects yet</h2>
+
+        <p>
+          @if (store.canCreate()) {
+            Create your first project to start organizing tasks.
+          } @else {
+            This workspace does not have any projects yet.
+          }
+        </p>
+        @if (store.canCreate()) {
+          <button
+            appButton
+            type="button"
+            [disabled]="creating()"
+            (click)="openCreateDialog()"
+          >
+            <app-icon name="plus" [size]="16" />
+            Create first project
+          </button>
+        }
+      </div>
+    } @else if (filteredProjects().length === 0) {
+      <div class="ui-card state-card">
+        <app-icon name="search" [size]="32" />
+
+        <h2>No matching projects</h2>
+
+        <p>Try a different project name or description.</p>
+
+        <button
+          appButton
+          variant="secondary"
+          type="button"
+          (click)="clearSearch()"
+        >
+          Clear search
+        </button>
+      </div>
+    } @else {
+      <div class="project-grid">
+        @for (project of filteredProjects(); track project.id) {
+          <a class="ui-card project-card" [routerLink]="['/projects', project.id]">
+
+            <div class="project-card-heading">
+              <div class="project-avatar">
+                {{ initials(project.name) }}
+              </div>
+
+              <div class="project-name">
+                <h2>{{ project.name }}</h2>
+                <span>Project</span>
+              </div>
+            </div>
+
+            <p class="project-description">
+              {{ project.description || 'No description provided.' }}
+            </p>
+
+            <div class="project-footer">
+              <app-icon name="clock" [size]="14" />
+
+              Updated {{ project.updatedAt | date:'mediumDate' }}
+            </div>
+
+          </a>
+        }
+      </div>
+    }
+
+  } @else {
+    <div class="ui-card state-card">
+      <h2>No workspace selected</h2>
+
+      <a routerLink="/workspaces">Return to workspaces</a>
+    </div>
+  }
+
+</section>

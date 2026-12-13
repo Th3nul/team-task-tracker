@@ -1,0 +1,221 @@
+<section class="ui-page">
+
+  @if (details(); as data) {
+    <a
+      class="back-link"
+      [routerLink]="['/workspaces', data.workspace.id, 'projects']"
+    >
+      <app-icon name="chevronLeft" [size]="16" />
+      Back to projects
+    </a>
+  } @else {
+    <a class="back-link" routerLink="/workspaces">
+      <app-icon name="chevronLeft" [size]="16" />
+      All workspaces
+    </a>
+  }
+
+  @if (loading()) {
+    <div class="ui-card state-card" role="status">
+      <div class="loading-spinner"></div>
+      <p>Loading project...</p>
+    </div>
+  } @else if (error()) {
+    <div class="ui-card state-card" role="alert">
+      <app-icon name="alert" [size]="32" />
+
+      <h2>Unable to open project</h2>
+
+      <p>{{ error() }}</p>
+
+      <button appButton type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  } @else if (details(); as data) {
+
+    <div class="project-heading">
+      <div class="project-avatar">
+        {{ initials() }}
+      </div>
+
+      <div class="heading-content">
+        <h1 class="ui-page-title">
+          {{ data.project.name }}
+        </h1>
+
+        <p class="ui-page-description">
+          {{ data.workspace.name }} / Project overview
+        </p>
+      </div>
+
+      <span class="role-badge">
+        {{ data.role }}
+      </span>
+    </div>
+
+    @if (canEdit() || canDelete()) {
+      <div class="project-actions">
+
+        @if (canEdit()) {
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            [disabled]="busy()"
+            (click)="editProject()"
+          >
+            <app-icon name="edit" [size]="16" />
+            Edit project
+          </button>
+        }
+
+        @if (canDelete()) {
+          <button
+            appButton
+            variant="danger"
+            type="button"
+            [disabled]="busy()"
+            (click)="deleteProject()"
+          >
+            <app-icon name="trash" [size]="16" />
+            Delete project
+          </button>
+        }
+
+      </div>
+    }
+
+    <p class="project-description">
+      {{ data.project.description || 'No description provided.' }}
+    </p>
+
+    <div class="overview-grid">
+
+      <a
+        class="ui-card overview-card"
+        [routerLink]="['/projects', data.project.id, 'board']"
+      >
+        <div class="stat-label">
+          <app-icon name="board" [size]="20" />
+          Board columns
+        </div>
+
+        <strong class="stat-value">
+          {{ data.columns?.length ?? 'Unavailable' }}
+        </strong>
+
+        <div class="card-link">
+          Open Kanban board
+          <app-icon name="chevronRight" [size]="16" />
+        </div>
+      </a>
+
+      <a
+        class="ui-card overview-card"
+        [routerLink]="['/projects', data.project.id, 'tasks']"
+      >
+        <div class="stat-label">
+          <app-icon name="tasks" [size]="20" />
+          Total tasks
+        </div>
+
+        <strong class="stat-value">
+          {{ data.taskCount ?? 'Unavailable' }}
+        </strong>
+
+        <div class="card-link">
+          View tasks
+          <app-icon name="chevronRight" [size]="16" />
+        </div>
+      </a>
+
+    </div>
+
+    @if (data.columns === null || data.taskCount === null) {
+      <div class="ui-card partial-warning" role="status">
+        Some project statistics could not be loaded.
+
+        <button
+          appButton
+          variant="secondary"
+          type="button"
+          (click)="retry()"
+        >
+          Retry
+        </button>
+      </div>
+    }
+
+    <div class="ui-card board-preview">
+      <h2>Board structure</h2>
+
+      <p class="section-description">
+        Columns configured for this project.
+      </p>
+
+      @if (data.columns === null) {
+        <p>Board columns are currently unavailable.</p>
+      } @else if (data.columns.length === 0) {
+        <p>No board columns configured.</p>
+      } @else {
+        <div class="column-grid">
+          @for (column of data.columns; track column.id) {
+            <div class="column-preview">
+              <span class="column-dot"></span>
+
+              <strong>{{ column.name }}</strong>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="ui-card information-card">
+      <h2>Project information</h2>
+
+      <dl>
+        <div class="information-row">
+          <dt>Workspace</dt>
+          <dd>
+            <a [routerLink]="['/workspaces', data.workspace.id]">
+              {{ data.workspace.name }}
+            </a>
+          </dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Created</dt>
+          <dd>{{ data.project.createdAt | date:'mediumDate' }}</dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Last updated</dt>
+          <dd>{{ data.project.updatedAt | date:'mediumDate' }}</dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Your role</dt>
+          <dd>{{ data.role }}</dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Edit permission</dt>
+          <dd>{{ canEdit() ? 'Allowed' : 'Not allowed' }}</dd>
+        </div>
+
+        <div class="information-row">
+          <dt>Delete permission</dt>
+          <dd>{{ canDelete() ? 'Allowed' : 'Not allowed' }}</dd>
+        </div>
+      </dl>
+    </div>
+
+  } @else {
+    <div class="ui-card state-card">
+      <h2>Project unavailable</h2>
+      <a routerLink="/workspaces">Return to workspaces</a>
+    </div>
+  }
+
+</section>

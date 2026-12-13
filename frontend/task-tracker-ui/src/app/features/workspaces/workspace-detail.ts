@@ -1,3 +1,4 @@
+import type { Project } from '../../core/models';
 import { Dialog } from '@angular/cdk/dialog';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -47,6 +48,7 @@ interface WorkspaceDetails {
   workspace: Workspace;
   role: WorkspaceRole;
   projectCount: number | null;
+  projects: Project[] | null;
   memberCount: number | null;
 }
 
@@ -116,6 +118,33 @@ export class WorkspaceDetail {
       .join('')
       .toUpperCase() || 'W'
   );
+
+  readonly recentProjects = computed(() =>
+    [...(this.details()?.projects ?? [])]
+      .sort((a, b) =>
+        Date.parse(b.updatedAt) -
+        Date.parse(a.updatedAt)
+      )
+      .slice(0, 5)
+  );
+
+  readonly canCreateProject = computed(() =>
+    this.canEdit() &&
+    !this.loading() &&
+    !this.error() &&
+    this.details()?.projects != null
+  );
+
+  projectInitials(name: string): string {
+    return name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part.charAt(0))
+      .join('')
+      .toUpperCase() || 'P';
+  }
 
   private readonly refreshRequests = new Subject<void>();
 
@@ -265,10 +294,26 @@ export class WorkspaceDetail {
       workspace: this.api.getWorkspace(workspaceId),
       membership: this.members.getMember(workspaceId, userId)
     }).pipe(
-      switchMap(({ workspace, membership }) =>
-        forkJoin({
-          projectCount: this.projects.getProjects(workspaceId).pipe(
-            map(projects => projects.length),
+      switchMap(({ workspace, membership }) => {
+        if (
+          workspace.id !== workspaceId ||
+          membership.workspaceId !== workspaceId ||
+          membership.userId !== userId
+        ) {
+          throw new Error('Invalid workspace response');
+        }
+
+        return forkJoin({
+          projects: this.projects.getProjects(workspaceId).pipe(
+            map(projects => {
+              if (projects.some(
+                project => project.workspaceId !== workspaceId
+              )) {
+                throw new Error('Invalid project response');
+              }
+
+              return projects;
+            }),
             catchError(() => of(null))
           ),
           memberCount: this.members.getMembers(workspaceId).pipe(
@@ -276,14 +321,15 @@ export class WorkspaceDetail {
             catchError(() => of(null))
           )
         }).pipe(
-          map(({ projectCount, memberCount }) => ({
+          map(({ projects, memberCount }) => ({
             workspace,
             role: membership.role,
-            projectCount,
+            projects,
+            projectCount: projects?.length ?? null,
             memberCount
           }))
-        )
-      ),
+        );
+      }),
       map(details => {
         if (userId === this.auth.userId()) {
           this.resultUserId.set(userId);

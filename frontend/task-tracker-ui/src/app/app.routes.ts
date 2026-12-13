@@ -73,6 +73,13 @@ export const routes: Routes = [
             .then(m => m.WorkspaceDetail)
       },
       {
+        path: 'projects/:projectId',
+        title: 'Project | Task Tracker',
+        loadComponent: () =>
+          import('./features/projects/project-detail')
+            .then(m => m.ProjectDetail)
+      },
+      {
         path: 'projects/:projectId/board',
         title: 'Board | Task Tracker',
         loadComponent: () =>

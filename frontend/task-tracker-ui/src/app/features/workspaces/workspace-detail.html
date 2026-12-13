@@ -133,6 +133,88 @@
       </div>
     }
 
+    <div class="ui-card recent-projects-card">
+
+      <div class="recent-projects-header">
+        <div>
+          <h2>Recent projects</h2>
+          <p>Recently updated projects in this workspace.</p>
+        </div>
+
+        <a
+          class="view-all-projects"
+          [routerLink]="['/workspaces', data.workspace.id, 'projects']"
+        >
+          View all
+          <app-icon name="chevronRight" [size]="16" />
+        </a>
+      </div>
+
+      @if (canCreateProject()) {
+        <a
+          class="create-project-link"
+          [routerLink]="['/workspaces', data.workspace.id, 'projects']"
+          [queryParams]="{ create: 'true' }"
+        >
+          <app-icon name="plus" [size]="16" />
+          New project
+        </a>
+      }
+
+      @if (data.projects === null) {
+        <div class="recent-projects-empty" role="status">
+          <app-icon name="alert" [size]="28" />
+
+          <p>Unable to load projects.</p>
+
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            (click)="retry()"
+          >
+            Try again
+          </button>
+        </div>
+      } @else if (recentProjects().length === 0) {
+        <div class="recent-projects-empty">
+          <app-icon name="folder" [size]="32" />
+
+          <strong>No projects yet</strong>
+
+          <p>Projects in this workspace will appear here.</p>
+        </div>
+      } @else {
+        <div class="recent-projects-list">
+          @for (project of recentProjects(); track project.id) {
+            <a
+              class="recent-project-row"
+              [routerLink]="['/projects', project.id]"
+            >
+              <div class="recent-project-avatar">
+                {{ projectInitials(project.name) }}
+              </div>
+
+              <div class="recent-project-content">
+                <strong>{{ project.name }}</strong>
+
+                <span>
+                  {{ project.description || 'No description provided.' }}
+                </span>
+              </div>
+
+              <span class="recent-project-date">
+                {{ project.updatedAt | date:'mediumDate' }}
+              </span>
+
+              <app-icon name="chevronRight" [size]="16" />
+            </a>
+          }
+        </div>
+      }
+
+    </div>
+
     <div class="ui-card information-card">
       <h2>Workspace information</h2>
 

@@ -1,0 +1,126 @@
+<div class="dialog-panel">
+  <header class="dialog-header">
+    <div>
+      <h2>{{ editing ? 'Edit project' : 'Create project' }}</h2>
+
+      <p>
+        @if (editing) {
+          Update project details in {{ data.workspaceName }}.
+        } @else {
+          Create a new project in {{ data.workspaceName }}.
+        }
+      </p>
+    </div>
+
+    <button
+      appButton
+      variant="ghost"
+      type="button"
+      aria-label="Close dialog"
+      [disabled]="saving()"
+      (click)="cancel()"
+    >
+      <app-icon name="close" [size]="20" />
+    </button>
+  </header>
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    novalidate
+  >
+    <div class="form-field">
+      <label for="project-name">
+        Project name
+        <span class="required">*</span>
+      </label>
+
+      <input
+        id="project-name"
+        type="text"
+        formControlName="name"
+        placeholder="e.g. Website Redesign"
+        maxlength="100"
+        [readOnly]="saving()"
+        [attr.aria-invalid]="
+          form.controls.name.touched &&
+          form.controls.name.invalid
+        "
+        aria-describedby="project-name-error"
+        aria-required="true"
+      />
+
+      <div id="project-name-error">
+        @if (
+          form.controls.name.touched &&
+          form.controls.name.invalid
+        ) {
+          <p class="field-error">
+            Enter a project name between 1 and 100 characters.
+          </p>
+        }
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="project-description">
+        Description
+        <span class="optional">(optional)</span>
+      </label>
+
+      <textarea
+        id="project-description"
+        formControlName="description"
+        placeholder="What is this project about?"
+        rows="4"
+        maxlength="1000"
+        [readOnly]="saving()"
+        aria-describedby="description-count"
+      ></textarea>
+
+      <span id="description-count" class="character-count">
+        {{ form.controls.description.value.length }}/1000
+      </span>
+    </div>
+
+    @if (!editing) {
+<div class="board-note">
+      <app-icon name="info" [size]="18" />
+
+      <p>
+        Your project will automatically include To Do,
+        In Progress and Done board columns.
+      </p>
+    </div>
+    }
+
+    @if (error()) {
+      <div class="form-error" role="alert">
+        {{ error() }}
+      </div>
+    }
+
+    <footer class="dialog-actions">
+      <button
+        appButton
+        variant="secondary"
+        type="button"
+        [disabled]="saving()"
+        (click)="cancel()"
+      >
+        Cancel
+      </button>
+
+      <button
+        appButton
+        type="submit"
+        [disabled]="saving()"
+      >
+        {{ saving()
+          ? (editing ? 'Saving...' : 'Creating...')
+          : (editing ? 'Save changes' : 'Create project')
+        }}
+      </button>
+    </footer>
+  </form>
+</div>
