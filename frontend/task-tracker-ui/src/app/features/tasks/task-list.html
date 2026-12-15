@@ -1,1 +1,311 @@
-<p>task-list works!</p>
+<section class="ui-page task-page">
+  <header class="page-header">
+    <div>
+      <a
+        class="back-link"
+        [routerLink]="['/projects', projectId()]">
+        &larr; Back to project
+      </a>
+
+      <h1>Tasks</h1>
+
+      <p>
+        {{ store.project()?.name || 'Project tasks' }}
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <a
+        class="button secondary"
+        [routerLink]="[
+          '/projects', projectId(), 'board'
+        ]">
+        Kanban board
+      </a>
+
+      <button
+        type="button"
+        class="secondary"
+        [disabled]="busy() || store.loading()"
+        (click)="retry()">
+        Refresh
+      </button>
+
+      @if (store.canCreateTask()) {
+        <button
+          type="button"
+          class="primary"
+          [disabled]="busy() || !store.columns().length"
+          (click)="openEditor()">
+          + New task
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (mutations.error()) {
+    <div class="error-panel" role="alert">
+      {{ mutations.error() }}
+    </div>
+  }
+
+  @if (store.loading()) {
+    <div class="state-panel" role="status">
+      Loading project tasks...
+    </div>
+  } @else if (store.error()) {
+    <div class="state-panel" role="alert">
+      <h2>Unable to load tasks</h2>
+      <p>{{ store.error() }}</p>
+
+      <button
+        type="button"
+        class="secondary"
+        (click)="retry()">
+        Try again
+      </button>
+    </div>
+  } @else if (store.loaded()) {
+
+    <div class="stats-grid">
+      <div class="stat">
+        <span>Total tasks</span>
+        <strong>{{ store.totalTasks() }}</strong>
+      </div>
+
+      <div class="stat">
+        <span>Assigned to me</span>
+        <strong>{{ store.myTasks().length }}</strong>
+      </div>
+
+      <div class="stat">
+        <span>Unassigned</span>
+        <strong>{{ store.unassignedTasks() }}</strong>
+      </div>
+
+      <div class="stat">
+        <span>Urgent</span>
+        <strong>{{ urgentTasks() }}</strong>
+      </div>
+    </div>
+
+    @if (!store.canWrite()) {
+      <div class="notice">
+        You have read-only access to this project.
+      </div>
+    }
+
+    @if (!store.columns().length) {
+      <div class="notice">
+        This project has no columns.
+        Create a column from the Kanban board before adding tasks.
+      </div>
+    }
+
+    <div class="filter-panel">
+      <div class="filter search-field">
+        <label for="task-search">Search</label>
+        <input
+          id="task-search"
+          type="search"
+          placeholder="Search tasks..."
+          [value]="query()"
+          (input)="search($event)" />
+      </div>
+
+      <div class="filter">
+        <label for="priority-filter">Priority</label>
+        <select
+          id="priority-filter"
+          [value]="priorityFilter()"
+          (change)="filterPriority($event)">
+          <option value="ALL">All priorities</option>
+
+          @for (priority of priorities; track priority) {
+            <option [value]="priority">
+              {{ priority }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="filter">
+        <label for="column-filter">Column</label>
+        <select
+          id="column-filter"
+          [value]="columnFilter()"
+          (change)="filterColumn($event)">
+          <option value="ALL">All columns</option>
+
+          @for (column of store.columns(); track column.id) {
+            <option [value]="column.id">
+              {{ column.name }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="filter">
+        <label for="assignee-filter">Assignee</label>
+        <select
+          id="assignee-filter"
+          [value]="assigneeFilter()"
+          (change)="filterAssignee($event)">
+          <option value="ALL">Everyone</option>
+          <option value="ME">Assigned to me</option>
+          <option value="UNASSIGNED">Unassigned</option>
+
+          @for (member of store.members(); track member.id) {
+            <option [value]="member.userId">
+              {{ store.memberName(member.userId) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="filter">
+        <label for="task-sort">Sort by</label>
+        <select
+          id="task-sort"
+          [value]="sort()"
+          (change)="changeSort($event)">
+          <option value="POSITION">Board position</option>
+          <option value="TITLE">Title A-Z</option>
+          <option value="PRIORITY">Highest priority</option>
+          <option value="DUE_DATE">Earliest due date</option>
+          <option value="NEWEST">Newest first</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="secondary"
+        (click)="clearFilters()">
+        Clear
+      </button>
+    </div>
+
+    <div class="results-header">
+      <span>
+        {{ filteredTasks().length }} of
+        {{ store.totalTasks() }} tasks
+      </span>
+
+      <span>Role: {{ store.role() }}</span>
+    </div>
+
+    @if (!filteredTasks().length) {
+      <div class="state-panel">
+        @if (!store.totalTasks()) {
+          <h2>No tasks yet</h2>
+          <p>Create your first task to get started.</p>
+
+          @if (
+            store.canCreateTask() &&
+            store.columns().length
+          ) {
+            <button
+              type="button"
+              class="primary"
+              [disabled]="busy()"
+              (click)="openEditor()">
+              Create task
+            </button>
+          }
+        } @else {
+          <h2>No matching tasks</h2>
+          <p>Try adjusting your search or filters.</p>
+
+          <button
+            type="button"
+            class="secondary"
+            (click)="clearFilters()">
+            Clear filters
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="task-table">
+        <div class="table-heading">
+          <span>Task</span>
+          <span>Column</span>
+          <span>Priority</span>
+          <span>Assignee</span>
+          <span>Due date</span>
+          <span>Actions</span>
+        </div>
+
+        @for (task of filteredTasks(); track task.id) {
+          <article class="task-row">
+            <div class="task-main">
+              <strong>{{ task.title }}</strong>
+
+              @if (task.description) {
+                <p>{{ task.description }}</p>
+              }
+            </div>
+
+            <div class="task-cell">
+              <small class="mobile-label">Column</small>
+              <span class="column-badge">
+                {{ columnName(task.columnId) }}
+              </span>
+            </div>
+
+            <div class="task-cell">
+              <small class="mobile-label">Priority</small>
+              <span
+                class="priority-badge"
+                [attr.data-priority]="task.priority">
+                {{ task.priority }}
+              </span>
+            </div>
+
+            <div class="task-cell">
+              <small class="mobile-label">Assignee</small>
+              <span>
+                {{ store.memberName(task.assigneeId) }}
+              </span>
+            </div>
+
+            <div class="task-cell">
+              <small class="mobile-label">Due date</small>
+
+              <span [class.overdue]="isOverdue(task)">
+                {{ task.dueDate || 'No due date' }}
+              </span>
+            </div>
+
+            <div class="row-actions">
+              @if (store.canEditTask()) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Edit ' + task.title"
+                  (click)="openEditor(task)">
+                  Edit
+                </button>
+              }
+
+              @if (store.canDeleteTask()) {
+                <button
+                  type="button"
+                  class="danger"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Delete ' + task.title"
+                  (click)="removeTask(task)">
+                  Delete
+                </button>
+              }
+
+              @if (!store.canWrite()) {
+                <span class="muted">Read only</span>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</section>

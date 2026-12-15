@@ -1,1 +1,337 @@
-<p>board works!</p>
+<section class="ui-page board-page">
+  <header class="board-header">
+    <div>
+      <a
+        class="back-link"
+        [routerLink]="['/projects', projectId()]">
+        &larr; Back to project
+      </a>
+
+      <h1>Kanban board</h1>
+
+      <p>{{ store.project()?.name || 'Project board' }}</p>
+    </div>
+
+    <div class="actions">
+      <a
+        class="button"
+        [routerLink]="['/projects', projectId(), 'tasks']">
+        Task list
+      </a>
+
+      <button
+        type="button"
+        [disabled]="busy() || store.loading()"
+        (click)="retry()">
+        Refresh
+      </button>
+
+      @if (store.canManageColumns()) {
+        <button
+          type="button"
+          [disabled]="busy()"
+          (click)="openColumnEditor()">
+          + Column
+        </button>
+      }
+
+      @if (store.canCreateTask()) {
+        <button
+          type="button"
+          class="primary"
+          [disabled]="busy() || !store.columns().length"
+          (click)="openEditor()">
+          + New task
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (mutations.error()) {
+    <div class="error-panel" role="alert">
+      {{ mutations.error() }}
+    </div>
+  }
+
+  @if (store.loading()) {
+    <div class="state-panel" role="status">
+      Loading Kanban board...
+    </div>
+  } @else if (store.error()) {
+    <div class="state-panel" role="alert">
+      <h2>Unable to load board</h2>
+      <p>{{ store.error() }}</p>
+
+      <button type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  } @else if (store.loaded()) {
+    <div class="board-summary">
+      <span>{{ store.totalColumns() }} columns</span>
+      <span>{{ store.totalTasks() }} tasks</span>
+      <span>{{ store.myTasks().length }} assigned to me</span>
+      <span>Role: {{ store.role() }}</span>
+    </div>
+
+    @if (!store.canWrite()) {
+      <div class="notice">
+        You have read-only access to this board.
+      </div>
+    } @else {
+      <div class="notice">
+        Drag tasks between columns or use the move controls.
+      </div>
+    }
+
+    @if (columnEditor() && store.canManageColumns()) {
+      <form
+        class="column-editor"
+        (submit)="saveColumn($event)">
+
+        <label for="column-name">
+          {{
+            columnEditor() === 'NEW'
+              ? 'New column name'
+              : 'Rename column'
+          }}
+        </label>
+
+        <input
+          id="column-name"
+          type="text"
+          maxlength="100"
+          required
+          [value]="columnName()"
+          [readOnly]="busy()"
+          (input)="updateColumnName($event)" />
+
+        <div class="actions">
+          <button
+            type="submit"
+            class="primary"
+            [disabled]="busy() || !columnName().trim()">
+            Save
+          </button>
+
+          <button
+            type="button"
+            [disabled]="busy()"
+            (click)="cancelColumnEditor()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (!store.columns().length) {
+      <div class="state-panel">
+        <h2>No columns yet</h2>
+        <p>Add a column to organize project tasks.</p>
+
+        @if (store.canManageColumns()) {
+          <button
+            type="button"
+            (click)="openColumnEditor()">
+            Create column
+          </button>
+        }
+      </div>
+    }
+
+    <div class="kanban-board" cdkDropListGroup>
+      @for (
+        group of store.groups();
+        track group.column.id;
+        let first = $first;
+        let last = $last
+      ) {
+        <section class="kanban-column">
+          <header class="column-header">
+            <div class="column-title">
+              <h2>{{ group.column.name }}</h2>
+              <span class="count">{{ group.tasks.length }}</span>
+            </div>
+
+            @if (store.canManageColumns()) {
+              <div class="column-actions">
+                <button
+                  type="button"
+                  aria-label="Move column left"
+                  [disabled]="busy() || first"
+                  (click)="reorderColumn(group.column, -1)">
+                  &larr;
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Move column right"
+                  [disabled]="busy() || last"
+                  (click)="reorderColumn(group.column, 1)">
+                  &rarr;
+                </button>
+
+                <button
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="openColumnEditor(group.column)">
+                  Rename
+                </button>
+
+                <button
+                  type="button"
+                  class="danger"
+                  [disabled]="busy() || !!group.tasks.length"
+                  (click)="removeColumn(group.column)">
+                  Delete
+                </button>
+              </div>
+            }
+          </header>
+
+          <div
+            class="task-drop-list"
+            cdkDropList
+            [id]="group.column.id"
+            [cdkDropListData]="group.tasks"
+            [cdkDropListDisabled]="
+              busy() || !store.canMoveTask()
+            "
+            (cdkDropListDropped)="drop($event, group.column.id)">
+
+            @for (
+              task of group.tasks;
+              track task.id;
+              let firstTask = $first;
+              let lastTask = $last
+            ) {
+              <article
+                class="task-card"
+                cdkDrag
+                [cdkDragData]="task"
+                [cdkDragDisabled]="
+                  busy() || !store.canMoveTask()
+                ">
+
+                <div class="card-heading">
+                  <span
+                    class="priority"
+                    [attr.data-priority]="task.priority">
+                    {{ task.priority }}
+                  </span>
+
+                  @if (store.canMoveTask()) {
+                    <button
+                      type="button"
+                      class="drag-handle"
+                      cdkDragHandle
+                      [disabled]="busy()"
+                      aria-label="Drag task">
+                      &#8942;&#8942;
+                    </button>
+                  }
+                </div>
+
+                <h3>{{ task.title }}</h3>
+
+                @if (task.description) {
+                  <p class="description">
+                    {{ task.description }}
+                  </p>
+                }
+
+                <div class="task-meta">
+                  <span>
+                    {{ store.memberName(task.assigneeId) }}
+                  </span>
+
+                  <span>
+                    {{ task.dueDate || 'No due date' }}
+                  </span>
+                </div>
+
+                @if (store.canMoveTask()) {
+                  <label class="move-control">
+                    Move to
+
+                    <select
+                      [disabled]="busy()"
+                      [attr.aria-label]="'Move ' + task.title"
+                      (change)="moveTaskTo(task, $event)">
+
+                      @for (
+                        column of store.columns();
+                        track column.id
+                      ) {
+                        <option
+                          [value]="column.id"
+                          [selected]="column.id === task.columnId">
+                          {{ column.name }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                }
+
+                <div class="card-actions">
+                  @if (store.canMoveTask()) {
+                    <button
+                      type="button"
+                      aria-label="Move task up"
+                      [disabled]="busy() || firstTask"
+                      (click)="reorderTask(task, -1)">
+                      &uarr;
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label="Move task down"
+                      [disabled]="busy() || lastTask"
+                      (click)="reorderTask(task, 1)">
+                      &darr;
+                    </button>
+                  }
+
+                  @if (store.canEditTask()) {
+                    <button
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="openEditor(task)">
+                      Edit
+                    </button>
+                  }
+
+                  @if (store.canDeleteTask()) {
+                    <button
+                      type="button"
+                      class="danger"
+                      [disabled]="busy()"
+                      (click)="removeTask(task)">
+                      Delete
+                    </button>
+                  }
+                </div>
+              </article>
+            }
+
+            @if (!group.tasks.length) {
+              <div class="empty-column">
+                No tasks
+              </div>
+            }
+          </div>
+
+          @if (store.canCreateTask()) {
+            <button
+              type="button"
+              class="add-task"
+              [disabled]="busy()"
+              (click)="openEditor(undefined, group.column.id)">
+              + Add task
+            </button>
+          }
+        </section>
+      }
+    </div>
+  }
+</section>

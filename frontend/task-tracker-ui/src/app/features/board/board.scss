@@ -1,0 +1,299 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.board-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.board-header,
+.actions,
+.board-summary,
+.column-title,
+.column-actions,
+.card-heading,
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.board-header,
+.card-heading {
+  justify-content: space-between;
+}
+
+.actions,
+.board-summary,
+.column-actions,
+.card-actions {
+  flex-wrap: wrap;
+}
+
+h1 {
+  margin: 10px 0 5px;
+  font-size: 28px;
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+p,
+.back-link,
+.board-summary,
+.task-meta,
+.notice {
+  color: var(--color-text-muted, GrayText);
+}
+
+.back-link {
+  font-size: 13px;
+  text-decoration: none;
+}
+
+button,
+.button,
+input,
+select {
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border, #71717a);
+  border-radius: 6px;
+  background: var(--color-surface, Canvas);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+
+button,
+.button {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+.primary {
+  color: white;
+  background: var(--color-primary, #6366f1);
+  border-color: transparent;
+}
+
+.danger,
+.error-panel {
+  color: var(--color-danger, #ef4444);
+}
+
+.board-summary {
+  gap: 20px;
+  font-size: 13px;
+}
+
+.notice,
+.error-panel,
+.column-editor,
+.state-panel {
+  padding: 14px;
+  border: 1px solid var(--color-border, #71717a);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.column-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.column-editor input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.state-panel {
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.state-panel p {
+  margin: 12px 0;
+}
+
+.kanban-board {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 18px;
+  min-width: 0;
+}
+
+.kanban-column {
+  flex: 0 0 290px;
+  min-width: 0;
+  border: 1px solid var(--color-border, #71717a);
+  border-radius: 10px;
+  background: var(--color-background, Canvas);
+  padding: 12px;
+}
+
+.column-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.column-title h2 {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  font-size: 12px;
+  border-radius: 12px;
+  padding: 3px 8px;
+  background: var(--color-surface, Canvas);
+}
+
+.column-actions button,
+.card-actions button {
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.task-drop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100px;
+}
+
+.task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border, #71717a);
+  border-radius: 8px;
+  background: var(--color-surface, Canvas);
+  overflow-wrap: anywhere;
+}
+
+.task-card h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.description {
+  font-size: 12px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.priority {
+  font-size: 10px;
+  padding: 4px 7px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+}
+
+.priority[data-priority="LOW"] {
+  color: #64748b;
+}
+
+.priority[data-priority="MEDIUM"] {
+  color: #3b82f6;
+}
+
+.priority[data-priority="HIGH"] {
+  color: #d97706;
+}
+
+.priority[data-priority="URGENT"] {
+  color: #ef4444;
+}
+
+.drag-handle {
+  cursor: grab;
+  padding: 4px 7px;
+  touch-action: none;
+}
+
+.task-meta,
+.move-control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.move-control select {
+  width: 100%;
+}
+
+.empty-column {
+  padding: 30px 10px;
+  text-align: center;
+  border: 1px dashed var(--color-border, #71717a);
+  border-radius: 8px;
+  color: var(--color-text-muted, GrayText);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.add-task {
+  width: 100%;
+  margin-top: 12px;
+  border-style: dashed;
+}
+
+.cdk-drag-preview {
+  box-sizing: border-box;
+  box-shadow: 0 8px 24px #0003;
+}
+
+.cdk-drag-placeholder {
+  opacity: .2;
+}
+
+.cdk-drag-animating {
+  transition: transform 180ms ease;
+}
+
+.task-drop-list.cdk-drop-list-dragging
+.task-card:not(.cdk-drag-placeholder) {
+  transition: transform 180ms ease;
+}
+
+@media (max-width: 650px) {
+  .board-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .kanban-column {
+    flex-basis: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drag-animating,
+  .task-card {
+    transition: none !important;
+  }
+}

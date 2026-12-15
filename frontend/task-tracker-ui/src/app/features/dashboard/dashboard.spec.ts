@@ -13,6 +13,7 @@ import {
 } from 'vitest';
 
 import { Dashboard } from './dashboard';
+import { DashboardStore } from '../../core/services/dashboard.store';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentProfileService } from '../../core/services/current-profile.service';
 import { WorkspaceStore } from '../../core/services/workspace.store';
@@ -43,8 +44,27 @@ describe('Dashboard', () => {
       loading: signal(false),
       loaded: signal(true),
       error: signal(''),
+      clear: vi.fn(),
       total: signal(1),
       recentWorkspaces: signal<Workspace[]>([workspace])
+    };
+
+    const overview = {
+      load: vi.fn().mockResolvedValue(undefined),
+      clear: vi.fn(),
+      loading: signal(false),
+      loaded: signal(false),
+      error: signal(''),
+      totalProjects: signal(0),
+      totalTasks: signal(0),
+      myTasks: signal([]),
+      highPriorityTasks: signal([]),
+      overdueTasks: signal([]),
+      upcomingTasks: signal([]),
+      assignedPreview: signal([]),
+      recentProjects: signal([]),
+      projectName: vi.fn().mockReturnValue('Website'),
+      workspaceName: vi.fn().mockReturnValue('Engineering')
     };
 
     const dialog = {
@@ -68,6 +88,14 @@ describe('Dashboard', () => {
         { provide: Dialog, useValue: dialog },
         { provide: ToastService, useValue: toast }
       ]
+    });
+
+    TestBed.overrideComponent(Dashboard, {
+      set: {
+        providers: [
+          { provide: DashboardStore, useValue: overview }
+        ]
+      }
     });
 
     const fixture = TestBed.createComponent(Dashboard);

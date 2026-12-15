@@ -1,0 +1,221 @@
+<section class="task-editor">
+  <header class="editor-header">
+    <div>
+      <h2>
+        {{ editing ? 'Edit task' : 'Create task' }}
+      </h2>
+
+      <p>
+        {{ editing
+          ? 'Update the details of this task.'
+          : 'Add a new task to your project.' }}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="close-button"
+      aria-label="Close task editor"
+      [disabled]="saving()"
+      (click)="cancel()">
+      &times;
+    </button>
+  </header>
+
+  @if (!currentContext()) {
+    <div class="error-message" role="alert">
+      Your project or session has changed.
+      Close this editor and try again.
+    </div>
+  } @else {
+    <form
+      [formGroup]="form"
+      (ngSubmit)="submit()">
+
+      <div class="field">
+        <label for="task-title">
+          Title <span class="required">*</span>
+        </label>
+
+        <input
+          id="task-title"
+          type="text"
+          formControlName="title"
+          maxlength="200"
+          placeholder="What needs to be done?"
+          autocomplete="off"
+          cdkFocusInitial
+          [attr.aria-invalid]="
+            form.controls.title.touched &&
+            form.controls.title.invalid
+          " />
+
+        @if (
+          form.controls.title.touched &&
+          form.controls.title.invalid
+        ) {
+          <small class="validation-error">
+            Enter a valid title of up to 200 characters.
+          </small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="task-description">
+          Description
+        </label>
+
+        <textarea
+          id="task-description"
+          formControlName="description"
+          rows="4"
+          maxlength="5000"
+          placeholder="Add details about this task">
+        </textarea>
+
+        <small class="character-count">
+          {{ form.controls.description.value.length }}/5000
+        </small>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label for="task-column">
+            Column <span class="required">*</span>
+          </label>
+
+          <select
+            id="task-column"
+            formControlName="columnId">
+
+            <option value="" disabled>
+              Select a column
+            </option>
+
+            @for (
+              column of store.columns();
+              track column.id
+            ) {
+              <option [value]="column.id">
+                {{ column.name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="task-priority">
+            Priority
+          </label>
+
+          <select
+            id="task-priority"
+            formControlName="priority">
+
+            @for (
+              priority of priorities;
+              track priority
+            ) {
+              <option [value]="priority">
+                {{ priority }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="task-assignee">
+            Assignee
+          </label>
+
+          <select
+            id="task-assignee"
+            formControlName="assigneeId">
+
+            <option value="">
+              Unassigned
+            </option>
+
+            @if (formerAssignee()) {
+              <option
+                [value]="data.task?.assigneeId"
+                disabled>
+                Former member - reassign required
+              </option>
+            }
+
+            @for (
+              member of store.members();
+              track member.id
+            ) {
+              <option [value]="member.userId">
+                {{ store.memberName(member.userId) }}
+              </option>
+            }
+          </select>
+
+          @if (formerAssignee()) {
+            <small class="validation-error">
+              This assignee is no longer a workspace member.
+              Select another member or Unassigned.
+            </small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="task-due-date">
+            Due date
+          </label>
+
+          <input
+            id="task-due-date"
+            type="date"
+            formControlName="dueDate" />
+        </div>
+      </div>
+
+      @if (
+        !allowed() &&
+        !saving()
+      ) {
+        <div class="error-message" role="alert">
+          Task editing is currently unavailable.
+        </div>
+      }
+
+      @if (error()) {
+        <div class="error-message" role="alert">
+          {{ error() }}
+        </div>
+      }
+
+      <footer class="editor-footer">
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="saving()"
+          (click)="cancel()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="primary-button"
+          [disabled]="
+            saving() ||
+            mutations.busy() ||
+            !allowed() ||
+            form.invalid
+          ">
+          {{
+            saving()
+              ? 'Saving...'
+              : editing
+                ? 'Save changes'
+                : 'Create task'
+          }}
+        </button>
+      </footer>
+    </form>
+  }
+</section>
