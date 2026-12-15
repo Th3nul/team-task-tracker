@@ -10,10 +10,16 @@ export interface WorkspaceMember {
   userId: string;
   role: WorkspaceRole;
   joinedAt: string;
+  fullName?: string | null;
 }
 
 export interface WorkspaceMemberRequest {
   userId: string;
+  role: WorkspaceRole;
+}
+
+export interface AddMemberByEmailRequest {
+  email: string;
   role: WorkspaceRole;
 }
 

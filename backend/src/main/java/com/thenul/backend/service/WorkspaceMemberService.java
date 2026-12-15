@@ -9,6 +9,13 @@ import java.util.UUID;
 
 public interface WorkspaceMemberService {
 
+    WorkspaceMemberResponse addMemberByEmail(
+        UUID workspaceId,
+        UUID actingUserId,
+        String email,
+        WorkspaceRole role
+    );
+
     WorkspaceMemberResponse addMember(
         UUID workspaceId,
         UUID actingUserId,

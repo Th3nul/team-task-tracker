@@ -449,4 +449,232 @@ class WorkspaceMemberServiceImplTest {
             service.removeMember(workspaceId, targetId, actorId)
         );
     }
+
+
+    @Test
+    void ownerCanAddRegisteredUserByEmail() {
+        mockActor("OWNER");
+        mockSuccessfulAdd();
+
+        when(profileRepository.findUserIdByEmail("member@example.com"))
+            .thenReturn(Optional.of(targetId));
+
+        WorkspaceMemberResponse response = service.addMemberByEmail(
+            workspaceId, actorId,
+            "member@example.com", WorkspaceRole.MEMBER
+        );
+
+        assertEquals(targetId, response.userId());
+        assertEquals("MEMBER", response.role());
+    }
+
+    @Test
+    void adminCanAddViewerByEmail() {
+        mockActor("ADMIN");
+        mockSuccessfulAdd();
+
+        when(profileRepository.findUserIdByEmail("viewer@example.com"))
+            .thenReturn(Optional.of(targetId));
+
+        WorkspaceMemberResponse response = service.addMemberByEmail(
+            workspaceId, actorId,
+            "viewer@example.com", WorkspaceRole.VIEWER
+        );
+
+        assertEquals(targetId, response.userId());
+        assertEquals("VIEWER", response.role());
+    }
+
+    @Test
+    void unknownEmailRejected() {
+        mockActor("OWNER");
+
+        when(profileRepository.findUserIdByEmail("unknown@example.com"))
+            .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+            () -> service.addMemberByEmail(
+                workspaceId, actorId,
+                "unknown@example.com", WorkspaceRole.MEMBER
+            ));
+
+        verify(memberRepository, never())
+            .saveAndFlush(any(WorkspaceMember.class));
+    }
+
+    @Test
+    void memberCannotLookupUserByEmail() {
+        mockActor("MEMBER");
+
+        assertThrows(ForbiddenOperationException.class,
+            () -> service.addMemberByEmail(
+                workspaceId, actorId,
+                "target@example.com", WorkspaceRole.MEMBER
+            ));
+
+        verifyNoInteractions(profileRepository);
+    }
+
+    @Test
+    void viewerCannotLookupUserByEmail() {
+        mockActor("VIEWER");
+
+        assertThrows(ForbiddenOperationException.class,
+            () -> service.addMemberByEmail(
+                workspaceId, actorId,
+                "target@example.com", WorkspaceRole.MEMBER
+            ));
+
+        verifyNoInteractions(profileRepository);
+    }
+
+    @Test
+    void adminCannotCreateAnotherAdminByEmail() {
+        mockActor("ADMIN");
+
+        assertThrows(ForbiddenOperationException.class,
+            () -> service.addMemberByEmail(
+                workspaceId, actorId,
+                "target@example.com", WorkspaceRole.ADMIN
+            ));
+
+        verifyNoInteractions(profileRepository);
+    }
+
+    @Test
+    void duplicateEmailMembershipRejected() {
+        mockActor("OWNER");
+
+        when(profileRepository.findUserIdByEmail("target@example.com"))
+            .thenReturn(Optional.of(targetId));
+
+        when(profileRepository.existsById(targetId))
+            .thenReturn(true);
+
+        when(memberRepository.existsByWorkspaceIdAndUserId(
+            workspaceId, targetId
+        )).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class,
+            () -> service.addMemberByEmail(
+                workspaceId, actorId,
+                "target@example.com", WorkspaceRole.MEMBER
+            ));
+
+        verify(memberRepository, never())
+            .saveAndFlush(any(WorkspaceMember.class));
+    }
+
+
+
+    @Test
+    void bulkLookupReturnsCorrectProfileNamesInMembershipOrder() {
+        mockActor("OWNER");
+
+        when(memberRepository
+            .findAllByWorkspaceIdOrderByJoinedAtAsc(workspaceId))
+            .thenReturn(List.of(
+                member(actorId, "OWNER"),
+                member(targetId, "MEMBER")
+            ));
+
+        var ownerProfile =
+            new com.thenul.backend.entity.Profile();
+
+        ownerProfile.setId(actorId);
+        ownerProfile.setFullName("Test Owner");
+
+        var memberProfile =
+            new com.thenul.backend.entity.Profile();
+
+        memberProfile.setId(targetId);
+        memberProfile.setFullName("Test Member");
+
+        when(profileRepository.findAllById(
+            List.of(actorId, targetId)
+        )).thenReturn(List.of(memberProfile, ownerProfile));
+
+        var responses =
+            service.getWorkspaceMembers(workspaceId, actorId);
+
+        assertEquals(2, responses.size());
+        assertEquals(actorId, responses.get(0).userId());
+        assertEquals("Test Owner", responses.get(0).fullName());
+        assertEquals(targetId, responses.get(1).userId());
+        assertEquals("Test Member", responses.get(1).fullName());
+
+        verify(profileRepository)
+            .findAllById(List.of(actorId, targetId));
+
+        verify(profileRepository, never()).findById(any());
+    }
+
+    @Test
+    void bulkLookupHandlesMissingProfile() {
+        mockActor("OWNER");
+
+        when(memberRepository
+            .findAllByWorkspaceIdOrderByJoinedAtAsc(workspaceId))
+            .thenReturn(List.of(
+                member(actorId, "OWNER"),
+                member(targetId, "MEMBER")
+            ));
+
+        var ownerProfile =
+            new com.thenul.backend.entity.Profile();
+
+        ownerProfile.setId(actorId);
+        ownerProfile.setFullName("Test Owner");
+
+        when(profileRepository.findAllById(
+            List.of(actorId, targetId)
+        )).thenReturn(List.of(ownerProfile));
+
+        var responses =
+            service.getWorkspaceMembers(workspaceId, actorId);
+
+        assertEquals(2, responses.size());
+        assertEquals("Test Owner", responses.get(0).fullName());
+
+        org.junit.jupiter.api.Assertions.assertNull(
+            responses.get(1).fullName()
+        );
+
+        verify(profileRepository, never()).findById(any());
+    }
+
+    @Test
+    void emptyMembershipListSkipsProfileLookup() {
+        mockActor("OWNER");
+
+        when(memberRepository
+            .findAllByWorkspaceIdOrderByJoinedAtAsc(workspaceId))
+            .thenReturn(List.of());
+
+        var responses =
+            service.getWorkspaceMembers(workspaceId, actorId);
+
+        assertEquals(0, responses.size());
+
+        verify(profileRepository, never()).findAllById(any());
+        verify(profileRepository, never()).findById(any());
+    }
+
+    @Test
+    void unauthorizedMembershipListSkipsProfileLookup() {
+        when(workspaceRepository.existsById(workspaceId))
+            .thenReturn(true);
+
+        when(memberRepository.findByWorkspaceIdAndUserId(
+            workspaceId, actorId
+        )).thenReturn(Optional.empty());
+
+        assertThrows(ForbiddenOperationException.class, () ->
+            service.getWorkspaceMembers(workspaceId, actorId)
+        );
+
+        verify(profileRepository, never()).findAllById(any());
+        verify(profileRepository, never()).findById(any());
+    }
+
 }

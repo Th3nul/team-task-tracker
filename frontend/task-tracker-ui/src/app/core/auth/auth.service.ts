@@ -24,6 +24,11 @@ export class AuthService {
   private readonly currentSession = signal<Session | null>(null);
   private readonly initializing = signal(true);
 
+  private readonly identityVersionState = signal(0);
+
+  readonly identityVersion =
+    this.identityVersionState.asReadonly();
+
   readonly session = this.currentSession.asReadonly();
   readonly loading = this.initializing.asReadonly();
 
@@ -72,6 +77,15 @@ export class AuthService {
       (event, session) => {
         if (this.initializationFailure()) {
           return;
+        }
+
+        const previousUserId =
+          this.currentSession()?.user.id ?? null;
+
+        const nextUserId = session?.user.id ?? null;
+
+        if (previousUserId !== nextUserId) {
+          this.identityVersionState.update(value => value + 1);
         }
 
         this.currentSession.set(session);

@@ -8,5 +8,19 @@ public record WorkspaceMemberResponse(
     UUID workspaceId,
     UUID userId,
     String role,
-    OffsetDateTime joinedAt
-) {}
+    OffsetDateTime joinedAt,
+    String fullName
+) {
+    public WorkspaceMemberResponse(
+        UUID id,
+        UUID workspaceId,
+        UUID userId,
+        String role,
+        OffsetDateTime joinedAt
+    ) {
+        this(
+            id, workspaceId, userId,
+            role, joinedAt, null
+        );
+    }
+}

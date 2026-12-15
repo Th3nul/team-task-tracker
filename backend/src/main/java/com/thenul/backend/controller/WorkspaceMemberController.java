@@ -24,6 +24,21 @@ public class WorkspaceMemberController {
 
     private final WorkspaceMemberService service;
 
+    @PostMapping("/by-email")
+    @ResponseStatus(HttpStatus.CREATED)
+    public WorkspaceMemberResponse addByEmail(
+            @PathVariable UUID workspaceId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody AddMemberByEmailRequest request) {
+
+        return service.addMemberByEmail(
+            workspaceId,
+            CurrentUser.id(jwt),
+            request.email(),
+            request.role()
+        );
+    }
+
     public record UpdateRoleRequest(
         @NotNull WorkspaceRole role
     ) {}

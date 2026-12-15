@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api.service';
+
 import {
   WorkspaceMember,
   WorkspaceMemberRequest,
+  AddMemberByEmailRequest,
   UpdateRoleRequest
 } from '../models';
 
@@ -22,9 +24,22 @@ export class WorkspaceMemberService {
     );
   }
 
-  addMember(workspaceId: string, request: WorkspaceMemberRequest) {
+  addMember(
+    workspaceId: string,
+    request: WorkspaceMemberRequest
+  ) {
     return this.api.post<WorkspaceMember>(
       `/workspaces/${workspaceId}/members`, request
+    );
+  }
+
+  addMemberByEmail(
+    workspaceId: string,
+    request: AddMemberByEmailRequest
+  ) {
+    return this.api.post<WorkspaceMember>(
+      `/workspaces/${workspaceId}/members/by-email`,
+      request
     );
   }
 

@@ -1,1 +1,279 @@
-<p>member-list works!</p>
+<section class="ui-page members-page">
+  @if (workspaceId()) {
+    <a class="back-link"
+       [routerLink]="['/workspaces', workspaceId()]">
+      &larr; Back to workspace
+    </a>
+  }
+
+  <header class="page-header">
+    <div>
+      <h1>Members</h1>
+
+      @if (store.workspace(); as workspace) {
+        <p>Manage the team in {{ workspace.name }}.</p>
+      } @else {
+        <p>View and manage workspace membership.</p>
+      }
+    </div>
+
+    <div class="header-actions">
+      <button type="button"
+              class="secondary"
+              [disabled]="store.loading() || busy()"
+              (click)="retry()">
+        Refresh
+      </button>
+
+      @if (store.canManage()) {
+        <button type="button"
+                class="primary"
+                [disabled]="busy() || adding()"
+                (click)="openAdd()">
+          + Add member
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (store.loading()) {
+    <div class="panel state" role="status">
+      Loading workspace members...
+    </div>
+  } @else if (store.error()) {
+    <div class="panel state" role="alert">
+      <h2>Unable to load members</h2>
+      <p>{{ store.error() }}</p>
+      <button class="secondary"
+              type="button"
+              (click)="retry()">
+        Try again
+      </button>
+    </div>
+  } @else if (store.loaded()) {
+    <div class="statistics">
+      <div class="panel stat">
+        <span>Total members</span>
+        <strong>{{ store.total() }}</strong>
+      </div>
+
+      <div class="panel stat">
+        <span>Administrators</span>
+        <strong>{{ store.admins() }}</strong>
+      </div>
+
+      <div class="panel stat">
+        <span>Contributors</span>
+        <strong>{{ store.contributors() }}</strong>
+      </div>
+
+      <div class="panel stat">
+        <span>Viewers</span>
+        <strong>{{ store.viewers() }}</strong>
+      </div>
+    </div>
+
+    <div class="permission-note">
+      Your workspace role:
+      <span class="role-badge">{{ store.role() }}</span>
+
+      @if (!store.canManage()) {
+        <span>Read-only membership access.</span>
+      }
+    </div>
+
+    @if (adding() && store.canManage()) {
+      <section class="panel add-panel">
+        <h2>Add workspace member</h2>
+
+        <p>
+          Enter the email address of an existing,
+          verified account.
+        </p>
+
+        <form [formGroup]="form"
+              (ngSubmit)="addMember()">
+
+          <div class="form-fields">
+            <div class="field">
+              <label for="member-email">Email address</label>
+
+              <input id="member-email"
+                     type="email"
+                     formControlName="email"
+                     placeholder="name@example.com"
+                     autocomplete="off"
+                     maxlength="254"
+                     [readOnly]="busy()">
+
+              @if (
+                form.controls.email.touched &&
+                form.controls.email.invalid
+              ) {
+                <small class="error">
+                  Enter a valid email address.
+                </small>
+              }
+            </div>
+
+            <div class="field">
+              <label for="member-role">Role</label>
+
+              <select id="member-role"
+                      formControlName="role">
+                @for (role of store.assignableRoles(); track role) {
+                  <option [value]="role">
+                    {{ role }}
+                  </option>
+                }
+              </select>
+            </div>
+          </div>
+
+          @if (actionError()) {
+            <p class="error" role="alert">
+              {{ actionError() }}
+            </p>
+          }
+
+          <div class="form-actions">
+            <button class="secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="cancelAdd()">
+              Cancel
+            </button>
+
+            <button class="primary"
+                    type="submit"
+                    [disabled]="busy()">
+              {{ busy() ? 'Adding...' : 'Add member' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    <div class="toolbar">
+      <input type="search"
+             aria-label="Search members"
+             placeholder="Search members..."
+             [value]="query()"
+             (input)="search($event)">
+
+      <select aria-label="Filter by role"
+              [value]="roleFilter()"
+              (change)="filter($event)">
+        <option value="ALL">All roles</option>
+        <option value="OWNER">Owner</option>
+        <option value="ADMIN">Admin</option>
+        <option value="MEMBER">Member</option>
+        <option value="VIEWER">Viewer</option>
+      </select>
+
+      @if (query() || roleFilter() !== 'ALL') {
+        <button class="secondary"
+                type="button"
+                (click)="clearFilters()">
+          Clear
+        </button>
+      }
+    </div>
+
+    <section class="panel member-panel">
+      <div class="list-heading">
+        <h2>Workspace members</h2>
+        <span>{{ filteredMembers().length }} results</span>
+      </div>
+
+      @for (member of filteredMembers(); track member.id) {
+        <article class="member-row">
+          <div class="identity">
+            <div class="avatar" aria-hidden="true">
+              {{ initials(member) }}
+            </div>
+
+            <div class="identity-text">
+              <strong>
+                {{ name(member) }}
+
+                @if (member.userId === auth.userId()) {
+                  <span class="you">(You)</span>
+                }
+              </strong>
+
+              <small>
+                Joined {{ member.joinedAt | date:'mediumDate' }}
+              </small>
+            </div>
+          </div>
+
+          <span class="role-badge"
+                [attr.data-role]="member.role">
+            {{ member.role }}
+          </span>
+
+          <div class="member-actions">
+            @if (store.canManageMember(member)) {
+              <select [value]="member.role"
+                      [disabled]="busy()"
+                      [attr.aria-label]="'Change role for ' + name(member)"
+                      (change)="changeRole(member, $event)">
+                @for (role of store.assignableRoles(); track role) {
+                  <option [value]="role"
+                          [selected]="role === member.role">
+                    {{ role }}
+                  </option>
+                }
+              </select>
+
+              <button type="button"
+                      class="danger"
+                      [disabled]="busy()"
+                      [attr.aria-label]="'Remove ' + name(member)"
+                      (click)="removeMember(member)">
+                Remove
+              </button>
+            }
+          </div>
+        </article>
+      } @empty {
+        <div class="state">
+          <h2>No matching members</h2>
+          <p>Try a different name or role filter.</p>
+        </div>
+      }
+    </section>
+
+    <section class="panel role-guide">
+      <h2>Workspace roles</h2>
+
+      <div class="role-grid">
+        <div>
+          <strong>Owner</strong>
+          <p>Full workspace and membership control.</p>
+        </div>
+
+        <div>
+          <strong>Admin</strong>
+          <p>Manage projects, members and viewers.</p>
+        </div>
+
+        <div>
+          <strong>Member</strong>
+          <p>Collaborate on workspace tasks.</p>
+        </div>
+
+        <div>
+          <strong>Viewer</strong>
+          <p>Read-only workspace access.</p>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <div class="panel state">
+      <p>No workspace selected.</p>
+      <a routerLink="/workspaces">View workspaces</a>
+    </div>
+  }
+</section>

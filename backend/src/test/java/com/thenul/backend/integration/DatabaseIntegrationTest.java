@@ -1,5 +1,9 @@
 package com.thenul.backend.integration;
 
+import com.thenul.backend.dto.workspacemember.*;
+import com.thenul.backend.entity.WorkspaceRole;
+import com.thenul.backend.repository.ProfileRepository;
+
 import com.thenul.backend.dto.workspace.*;
 import com.thenul.backend.dto.project.*;
 import com.thenul.backend.dto.boardcolumn.*;
@@ -62,6 +66,13 @@ class DatabaseIntegrationTest {
 
     @Autowired
     private jakarta.persistence.EntityManager entityManager;
+
+
+    @Autowired
+    private WorkspaceMemberService memberService;
+
+    @Autowired
+    private ProfileRepository profileRepository;
 
     private UUID ownerId;
     private UUID outsiderId;
@@ -500,4 +511,309 @@ class DatabaseIntegrationTest {
             )
         );
     }
+
+
+    private String configureEmail(UUID userId, boolean confirmed) {
+        String email = userId + "@example.com";
+
+        jdbc.update(
+            """
+            UPDATE auth.users
+            SET email = ?,
+                email_confirmed_at =
+                    CASE WHEN ? THEN NOW() ELSE NULL END
+            WHERE id = ?
+            """,
+            email, confirmed, userId
+        );
+
+        return email;
+    }
+
+    private UUID createConfirmedUser() {
+        UUID userId = UUID.randomUUID();
+        createUser(userId);
+        configureEmail(userId, true);
+        return userId;
+    }
+
+    private String emailOf(UUID userId) {
+        return userId + "@example.com";
+    }
+
+    @Test
+    void confirmedEmailLookupReturnsUser() {
+        String email = configureEmail(outsiderId, true);
+
+        assertEquals(
+            outsiderId,
+            profileRepository.findUserIdByEmail(email)
+                .orElseThrow()
+        );
+    }
+
+    @Test
+    void emailLookupIsCaseInsensitive() {
+        String email = configureEmail(outsiderId, true);
+
+        assertEquals(
+            outsiderId,
+            profileRepository.findUserIdByEmail(
+                email.toUpperCase(java.util.Locale.ROOT)
+            ).orElseThrow()
+        );
+    }
+
+    @Test
+    void unconfirmedEmailIsExcluded() {
+        String email = configureEmail(outsiderId, false);
+
+        assertTrue(
+            profileRepository.findUserIdByEmail(email).isEmpty()
+        );
+    }
+
+    @Test
+    void nonexistentEmailIsExcluded() {
+        assertTrue(
+            profileRepository.findUserIdByEmail(
+                UUID.randomUUID() + "@example.com"
+            ).isEmpty()
+        );
+    }
+
+    @Test
+    void ownerAddsMemberByEmailAndPersistsMembership() {
+        WorkspaceResponse workspace = createWorkspace();
+        String email = configureEmail(outsiderId, true);
+
+        WorkspaceMemberResponse result =
+            memberService.addMemberByEmail(
+                workspace.id(),
+                ownerId,
+                email,
+                WorkspaceRole.MEMBER
+            );
+
+        assertNotNull(result.id());
+        assertNotNull(result.joinedAt());
+        assertEquals(outsiderId, result.userId());
+        assertEquals(workspace.id(), result.workspaceId());
+        assertEquals("MEMBER", result.role());
+        assertEquals("Integration User", result.fullName());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(
+            "MEMBER",
+            jdbc.queryForObject(
+                """
+                SELECT role FROM workspace_members
+                WHERE workspace_id = ? AND user_id = ?
+                """,
+                String.class,
+                workspace.id(),
+                outsiderId
+            )
+        );
+    }
+
+    @Test
+    void duplicateEmailMembershipIsRejected() {
+        WorkspaceResponse workspace = createWorkspace();
+        String email = configureEmail(outsiderId, true);
+
+        memberService.addMemberByEmail(
+            workspace.id(), ownerId, email, WorkspaceRole.MEMBER
+        );
+
+        assertThrows(
+            DuplicateResourceException.class,
+            () -> memberService.addMemberByEmail(
+                workspace.id(),
+                ownerId,
+                email,
+                WorkspaceRole.MEMBER
+            )
+        );
+
+        assertEquals(
+            1L,
+            jdbc.queryForObject(
+                """
+                SELECT COUNT(*) FROM workspace_members
+                WHERE workspace_id = ? AND user_id = ?
+                """,
+                Long.class,
+                workspace.id(),
+                outsiderId
+            )
+        );
+    }
+
+    @Test
+    void ownerCannotAddUnconfirmedAccount() {
+        WorkspaceResponse workspace = createWorkspace();
+        String email = configureEmail(outsiderId, false);
+
+        assertThrows(
+            ResourceNotFoundException.class,
+            () -> memberService.addMemberByEmail(
+                workspace.id(),
+                ownerId,
+                email,
+                WorkspaceRole.MEMBER
+            )
+        );
+    }
+
+    @Test
+    void adminCanAddViewerByEmailWithRealDatabase() {
+        WorkspaceResponse workspace = createWorkspace();
+
+        UUID adminId = createConfirmedUser();
+        UUID viewerId = createConfirmedUser();
+
+        memberService.addMemberByEmail(
+            workspace.id(),
+            ownerId,
+            emailOf(adminId),
+            WorkspaceRole.ADMIN
+        );
+
+        WorkspaceMemberResponse viewer =
+            memberService.addMemberByEmail(
+                workspace.id(),
+                adminId,
+                emailOf(viewerId),
+                WorkspaceRole.VIEWER
+            );
+
+        assertEquals(viewerId, viewer.userId());
+        assertEquals("VIEWER", viewer.role());
+    }
+
+    @Test
+    void adminCannotAssignAdminWithRealDatabase() {
+        WorkspaceResponse workspace = createWorkspace();
+
+        UUID adminId = createConfirmedUser();
+        UUID targetId = createConfirmedUser();
+
+        memberService.addMemberByEmail(
+            workspace.id(),
+            ownerId,
+            emailOf(adminId),
+            WorkspaceRole.ADMIN
+        );
+
+        assertThrows(
+            ForbiddenOperationException.class,
+            () -> memberService.addMemberByEmail(
+                workspace.id(),
+                adminId,
+                emailOf(targetId),
+                WorkspaceRole.ADMIN
+            )
+        );
+    }
+
+    @Test
+    void memberCannotAddUsersWithRealDatabase() {
+        WorkspaceResponse workspace = createWorkspace();
+
+        UUID memberId = createConfirmedUser();
+        UUID targetId = createConfirmedUser();
+
+        memberService.addMemberByEmail(
+            workspace.id(),
+            ownerId,
+            emailOf(memberId),
+            WorkspaceRole.MEMBER
+        );
+
+        assertThrows(
+            ForbiddenOperationException.class,
+            () -> memberService.addMemberByEmail(
+                workspace.id(),
+                memberId,
+                emailOf(targetId),
+                WorkspaceRole.VIEWER
+            )
+        );
+    }
+
+    @Test
+    void viewerCannotAddUsersWithRealDatabase() {
+        WorkspaceResponse workspace = createWorkspace();
+
+        UUID viewerId = createConfirmedUser();
+        UUID targetId = createConfirmedUser();
+
+        memberService.addMemberByEmail(
+            workspace.id(),
+            ownerId,
+            emailOf(viewerId),
+            WorkspaceRole.VIEWER
+        );
+
+        assertThrows(
+            ForbiddenOperationException.class,
+            () -> memberService.addMemberByEmail(
+                workspace.id(),
+                viewerId,
+                emailOf(targetId),
+                WorkspaceRole.MEMBER
+            )
+        );
+    }
+
+    @Test
+    void removedMemberLosesWorkspaceMembershipAccess() {
+        WorkspaceResponse workspace = createWorkspace();
+        String email = configureEmail(outsiderId, true);
+
+        memberService.addMemberByEmail(
+            workspace.id(),
+            ownerId,
+            email,
+            WorkspaceRole.MEMBER
+        );
+
+        assertEquals(
+            2,
+            memberService.getWorkspaceMembers(
+                workspace.id(), outsiderId
+            ).size()
+        );
+
+        memberService.removeMember(
+            workspace.id(), outsiderId, ownerId
+        );
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(
+            0L,
+            jdbc.queryForObject(
+                """
+                SELECT COUNT(*) FROM workspace_members
+                WHERE workspace_id = ? AND user_id = ?
+                """,
+                Long.class,
+                workspace.id(),
+                outsiderId
+            )
+        );
+
+        assertThrows(
+            ForbiddenOperationException.class,
+            () -> memberService.getWorkspaceMembers(
+                workspace.id(), outsiderId
+            )
+        );
+    }
+
 }

@@ -117,10 +117,36 @@ public class WorkspaceMemberServiceImpl
         requireWorkspace(workspaceId);
         requireMembership(workspaceId, actingUserId);
 
-        return memberRepository
-            .findAllByWorkspaceIdOrderByJoinedAtAsc(workspaceId)
-            .stream()
-            .map(this::toResponse)
+        List<WorkspaceMember> members = memberRepository
+            .findAllByWorkspaceIdOrderByJoinedAtAsc(workspaceId);
+
+        if (members.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> userIds = members.stream()
+            .map(WorkspaceMember::getUserId)
+            .distinct()
+            .toList();
+
+        java.util.Map<UUID, String> profileNames =
+            new java.util.HashMap<>();
+
+        profileRepository.findAllById(userIds)
+            .forEach(profile -> profileNames.put(
+                profile.getId(),
+                profile.getFullName()
+            ));
+
+        return members.stream()
+            .map(member -> new WorkspaceMemberResponse(
+                member.getId(),
+                member.getWorkspaceId(),
+                member.getUserId(),
+                member.getRole(),
+                member.getJoinedAt(),
+                profileNames.get(member.getUserId())
+            ))
             .toList();
     }
 
@@ -174,6 +200,45 @@ public class WorkspaceMemberServiceImpl
         validateManageableMember(actor, target);
 
         memberRepository.delete(target);
+    }
+
+    @Override
+    @Transactional
+    public WorkspaceMemberResponse addMemberByEmail(
+            UUID workspaceId,
+            UUID actingUserId,
+            String email,
+            WorkspaceRole role) {
+
+        validateRole(role);
+        requireWorkspace(workspaceId);
+
+        WorkspaceMember actor =
+            requireMembership(workspaceId, actingUserId);
+
+        requireManager(actor);
+        validateAssignableRole(actor, role);
+
+        if (email == null || email.isBlank()
+                || email.strip().length() > 254) {
+            throw new BadRequestException(
+                "A valid email is required"
+            );
+        }
+
+        UUID targetUserId = profileRepository
+            .findUserIdByEmail(email.strip())
+            .orElseThrow(() ->
+                new ResourceNotFoundException(
+                    "Registered user not found"
+                )
+            );
+
+        return addMember(
+            workspaceId,
+            actingUserId,
+            new WorkspaceMemberRequest(targetUserId, role)
+        );
     }
 
     private void requireWorkspace(UUID workspaceId) {
@@ -292,7 +357,10 @@ public class WorkspaceMemberServiceImpl
             member.getWorkspaceId(),
             member.getUserId(),
             member.getRole(),
-            member.getJoinedAt()
+            member.getJoinedAt(),
+            profileRepository.findById(member.getUserId())
+                .map(profile -> profile.getFullName())
+                .orElse(null)
         );
     }
 }

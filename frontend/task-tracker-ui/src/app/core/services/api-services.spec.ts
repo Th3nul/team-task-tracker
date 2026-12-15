@@ -202,6 +202,79 @@ describe('REST API services', () => {
       );
     });
 
+    it('adds a registered member by email', () => {
+      const body = {
+        email: 'member@example.com',
+        role: 'MEMBER'
+      } as const;
+
+      verifyRequest(
+        TestBed.inject(WorkspaceMemberService)
+          .addMemberByEmail(workspaceId, body),
+        'POST', `${path}/by-email`, body
+      );
+    });
+
+    it('returns profile name from email membership creation', () => {
+      const body = {
+        email: 'viewer@example.com',
+        role: 'VIEWER'
+      } as const;
+
+      const response = {
+        id: 'membership-1',
+        workspaceId,
+        userId,
+        role: 'VIEWER',
+        fullName: 'Test Viewer',
+        joinedAt: '2026-12-14T00:00:00Z'
+      };
+
+      let received: unknown;
+
+      TestBed.inject(WorkspaceMemberService)
+        .addMemberByEmail(workspaceId, body)
+        .subscribe(value => received = value);
+
+      const request = http.expectOne(
+        `${base}${path}/by-email`
+      );
+
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual(body);
+
+      request.flush(response, {
+        status: 201,
+        statusText: 'Created'
+      });
+
+      expect(received).toEqual(response);
+    });
+
+    it('propagates duplicate email membership errors', () => {
+      let status: number | undefined;
+
+      TestBed.inject(WorkspaceMemberService)
+        .addMemberByEmail(workspaceId, {
+          email: 'existing@example.com',
+          role: 'MEMBER'
+        })
+        .subscribe({
+          error: error => status = error.status
+        });
+
+      const request = http.expectOne(
+        `${base}${path}/by-email`
+      );
+
+      request.flush(
+        { message: 'Member already exists' },
+        { status: 409, statusText: 'Conflict' }
+      );
+
+      expect(status).toBe(409);
+    });
+
     it('updates a member role', () => {
       const body = { role: 'ADMIN' } as const;
 

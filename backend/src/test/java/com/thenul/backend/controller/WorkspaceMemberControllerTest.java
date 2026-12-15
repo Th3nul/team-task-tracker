@@ -143,4 +143,70 @@ class WorkspaceMemberControllerTest {
 
         verifyNoInteractions(service);
     }
+
+
+    @Test
+    void addMemberByEmailReturnsCreated() throws Exception {
+        when(service.addMemberByEmail(
+            parent, user, "member@example.com", WorkspaceRole.MEMBER
+        )).thenReturn(new WorkspaceMemberResponse(
+            id, parent, member, "MEMBER", now, "Test Member"
+        ));
+
+        mvc.perform(post(url + "/by-email")
+            .with(jwt().jwt(j -> j.subject(user.toString())))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"member@example.com\",\"role\":\"MEMBER\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.role").value("MEMBER"))
+            .andExpect(jsonPath("$.fullName").value("Test Member"));
+
+        verify(service).addMemberByEmail(
+            parent, user, "member@example.com", WorkspaceRole.MEMBER
+        );
+    }
+
+    @Test
+    void addMemberByEmailRequiresAuthentication() throws Exception {
+        mvc.perform(post(url + "/by-email")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"member@example.com\",\"role\":\"MEMBER\"}"))
+            .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void invalidMemberEmailRejected() throws Exception {
+        mvc.perform(post(url + "/by-email")
+            .with(jwt().jwt(j -> j.subject(user.toString())))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"invalid-email\",\"role\":\"MEMBER\"}"))
+            .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void missingMemberEmailRejected() throws Exception {
+        mvc.perform(post(url + "/by-email")
+            .with(jwt().jwt(j -> j.subject(user.toString())))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"role\":\"MEMBER\"}"))
+            .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void missingEmailMembershipRoleRejected() throws Exception {
+        mvc.perform(post(url + "/by-email")
+            .with(jwt().jwt(j -> j.subject(user.toString())))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"member@example.com\"}"))
+            .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
 }
