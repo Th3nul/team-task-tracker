@@ -6,6 +6,11 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
+    redirectTo: 'login'
+  },
+  {
+    path: '',
     canActivate: [guestGuard], canActivateChild: [guestGuard], loadComponent: () =>
       import('./layouts/auth-layout/auth-layout')
         .then(m => m.AuthLayout),
