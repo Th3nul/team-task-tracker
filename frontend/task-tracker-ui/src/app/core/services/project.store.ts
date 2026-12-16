@@ -22,6 +22,7 @@ import type {
 } from '../models';
 
 interface ProjectState {
+  identityVersion: number;
   userId: string | null;
   workspaceId: string | null;
   workspace: Workspace | null;
@@ -34,6 +35,7 @@ interface ProjectState {
 
 function initialState(): ProjectState {
   return {
+    identityVersion: -1,
     userId: null,
     workspaceId: null,
     workspace: null,
@@ -58,10 +60,15 @@ export class ProjectStore {
 
   private requestId = 0;
 
+  private identityVersion(): number {
+    return this.auth.identityVersion?.() ?? 0;
+  }
+
   private readonly activeState = computed(() => {
     const state = this.state();
 
-    return state.userId === this.auth.userId()
+    return state.userId === this.auth.userId() &&
+      state.identityVersion === this.identityVersion()
       ? state
       : initialState();
   });
@@ -132,9 +139,11 @@ export class ProjectStore {
   constructor() {
     effect(() => {
       const userId = this.auth.userId();
+      const identityVersion = this.identityVersion();
 
       untracked(() => {
-        if (this.state().userId !== userId) {
+        if (this.state().userId !== userId ||
+            this.state().identityVersion !== identityVersion) {
           this.clear();
         }
       });
@@ -150,9 +159,11 @@ export class ProjectStore {
     }
 
     const requestId = ++this.requestId;
+    const identityVersion = this.identityVersion();
 
     this.state.set({
       ...initialState(),
+      identityVersion,
       userId,
       workspaceId,
       loading: true
@@ -186,6 +197,10 @@ export class ProjectStore {
         result.workspace.id !== workspaceId ||
         result.membership.workspaceId !== workspaceId ||
         result.membership.userId !== userId ||
+        !['OWNER', 'ADMIN', 'MEMBER', 'VIEWER']
+          .includes(result.membership.role) ||
+        new Set(result.projects.map(project => project.id)).size
+          !== result.projects.length ||
         result.projects.some(
           project => project.workspaceId !== workspaceId
         )
@@ -194,6 +209,7 @@ export class ProjectStore {
       }
 
       this.state.set({
+        identityVersion,
         userId,
         workspaceId,
         workspace: result.workspace,
@@ -214,6 +230,7 @@ export class ProjectStore {
 
       this.state.set({
         ...initialState(),
+        identityVersion,
         userId,
         workspaceId,
         error: this.getErrorMessage(error)
@@ -256,6 +273,7 @@ export class ProjectStore {
   ): boolean {
     return requestId === this.requestId &&
       userId === this.auth.userId() &&
+      this.state().identityVersion === this.identityVersion() &&
       workspaceId === this.state().workspaceId;
   }
 

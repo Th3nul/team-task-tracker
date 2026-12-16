@@ -84,7 +84,8 @@ export class WorkspaceDetail {
   private readonly resultUserId = signal<string | null>(null);
 
   readonly details = computed(() =>
-    this.resultUserId() === this.auth.userId()
+    this.resultUserId() === this.auth.userId() &&
+    this.resultVersion() === (this.auth.identityVersion?.() ?? 0)
       ? this.result()
       : null
   );
@@ -148,6 +149,8 @@ export class WorkspaceDetail {
 
   private readonly refreshRequests = new Subject<void>();
 
+  private readonly resultVersion = signal(-1);
+
   constructor() {
     this.route.paramMap.pipe(
       map(params => params.get('workspaceId')),
@@ -165,6 +168,7 @@ export class WorkspaceDetail {
   async editWorkspace(): Promise<void> {
     const workspace = this.workspace();
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     if (!workspace || !userId || !this.canEdit() || this.busy()) {
       return;
@@ -185,7 +189,7 @@ export class WorkspaceDetail {
         }).closed
       );
 
-      if (updated && userId === this.auth.userId()) {
+      if (updated && (!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
         this.toast.success('Workspace updated successfully');
 
         if (this.workspace()?.id === workspace.id) {
@@ -204,6 +208,7 @@ export class WorkspaceDetail {
   async deleteWorkspace(): Promise<void> {
     const workspace = this.workspace();
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     if (!workspace || !userId || !this.canDelete() || this.busy()) {
       return;
@@ -226,7 +231,7 @@ export class WorkspaceDetail {
 
       if (
         !confirmed ||
-        userId !== this.auth.userId() ||
+        (this.destroyRef.destroyed || userId !== this.auth.userId() || sessionVersion !== (this.auth.identityVersion?.() ?? 0)) ||
         workspace.id !== this.workspace()?.id ||
         !this.canDelete()
       ) {
@@ -237,7 +242,7 @@ export class WorkspaceDetail {
         this.api.deleteWorkspace(workspace.id)
       );
 
-      if (userId !== this.auth.userId()) {
+      if ((this.destroyRef.destroyed || userId !== this.auth.userId() || sessionVersion !== (this.auth.identityVersion?.() ?? 0))) {
         return;
       }
 
@@ -248,7 +253,7 @@ export class WorkspaceDetail {
         replaceUrl: true
       });
     } catch (error) {
-      if (userId !== this.auth.userId()) {
+      if ((this.destroyRef.destroyed || userId !== this.auth.userId() || sessionVersion !== (this.auth.identityVersion?.() ?? 0))) {
         return;
       }
 
@@ -278,6 +283,7 @@ export class WorkspaceDetail {
 
   private load(workspaceId: string | null) {
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     this.loading.set(true);
     this.error.set('');
@@ -331,7 +337,8 @@ export class WorkspaceDetail {
         );
       }),
       map(details => {
-        if (userId === this.auth.userId()) {
+        if ((!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
+          this.resultVersion.set(sessionVersion);
           this.resultUserId.set(userId);
           this.result.set(details);
         }
@@ -340,7 +347,7 @@ export class WorkspaceDetail {
         return details;
       }),
       catchError(error => {
-        if (userId === this.auth.userId()) {
+        if ((!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
           this.error.set(this.getErrorMessage(error));
         }
 

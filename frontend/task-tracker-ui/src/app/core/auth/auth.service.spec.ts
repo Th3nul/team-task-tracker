@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type {
   AuthChangeEvent,
   Session
-} from '@supabase/supabase-js';
+} from '@supabase/auth-js';
 
 import {
   describe,

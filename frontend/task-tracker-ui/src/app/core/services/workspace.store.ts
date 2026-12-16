@@ -15,6 +15,7 @@ import { WorkspaceService } from './workspace.service';
 import type { Workspace } from '../models';
 
 interface WorkspaceState {
+  identityVersion: number;
   userId: string | null;
   workspaces: Workspace[];
   loading: boolean;
@@ -26,6 +27,7 @@ function initialState(
   userId: string | null = null
 ): WorkspaceState {
   return {
+    identityVersion: -1,
     userId,
     workspaces: [],
     loading: false,
@@ -46,7 +48,8 @@ export class WorkspaceStore {
   private readonly activeState = computed(() => {
     const state = this.state();
 
-    return state.userId === this.auth.userId()
+    return state.userId === this.auth.userId() &&
+      state.identityVersion === this.identityVersion()
       ? state
       : initialState();
   });
@@ -81,12 +84,18 @@ export class WorkspaceStore {
 
   private requestId = 0;
 
+  private identityVersion(): number {
+    return this.auth.identityVersion?.() ?? 0;
+  }
+
   constructor() {
     effect(() => {
       const userId = this.auth.userId();
+      const identityVersion = this.identityVersion();
 
       untracked(() => {
-        if (this.state().userId !== userId) {
+        if (this.state().userId !== userId ||
+            this.state().identityVersion !== identityVersion) {
           this.clear();
         }
       });
@@ -102,9 +111,11 @@ export class WorkspaceStore {
     }
 
     const requestId = ++this.requestId;
+    const identityVersion = this.identityVersion();
 
     this.state.set({
       ...this.activeState(),
+      identityVersion,
       userId,
       loading: true,
       error: ''
@@ -119,7 +130,15 @@ export class WorkspaceStore {
         return;
       }
 
+      if (
+        new Set(workspaces.map(workspace => workspace.id)).size
+          !== workspaces.length
+      ) {
+        throw new Error('Invalid workspace response');
+      }
+
       this.state.set({
+        identityVersion,
         userId,
         workspaces,
         loading: false,
@@ -131,11 +150,12 @@ export class WorkspaceStore {
         return;
       }
 
-      this.state.update(state => ({
-        ...state,
-        loading: false,
+      this.state.set({
+        ...initialState(),
+        identityVersion,
+        userId,
         error: this.getErrorMessage(error)
-      }));
+      });
     }
   }
 
@@ -164,7 +184,8 @@ export class WorkspaceStore {
     userId: string
   ): boolean {
     return requestId === this.requestId &&
-      userId === this.auth.userId();
+      userId === this.auth.userId() &&
+      this.state().identityVersion === this.identityVersion();
   }
 
   private getErrorMessage(error: unknown): string {

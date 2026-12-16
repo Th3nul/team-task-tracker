@@ -54,7 +54,10 @@ describe('WorkspaceStore', () => {
     'Product design'
   );
 
+  const identityVersion = signal(0);
+
   beforeEach(() => {
+    identityVersion.set(0);
     userId.set('user-1');
 
     api.getWorkspaces.mockReset();
@@ -65,7 +68,7 @@ describe('WorkspaceStore', () => {
         WorkspaceStore,
         {
           provide: AuthService,
-          useValue: { userId }
+          useValue: { userId, identityVersion }
         },
         {
           provide: WorkspaceService,
@@ -576,5 +579,31 @@ describe('WorkspaceStore', () => {
     expect(store.error()).toBe('');
     expect(store.loading()).toBe(false);
     expect(store.loaded()).toBe(false);
+  });
+
+  it('hides cached workspaces after a same-user session change', async () => {
+    api.getWorkspaces.mockReturnValue(of([engineering]));
+    await store.load();
+    identityVersion.update(v => v + 1);
+    expect(store.workspaces()).toEqual([]);
+    expect(store.loaded()).toBe(false);
+  });
+  it('rejects a pending response from an earlier session', async () => {
+    const response = new Subject<Workspace[]>();
+    api.getWorkspaces.mockReturnValue(response);
+    const pending = store.load();
+    identityVersion.update(v => v + 1);
+    response.next([engineering]);
+    response.complete();
+    await pending;
+    expect(store.workspaces()).toEqual([]);
+    expect(store.loading()).toBe(false);
+  });
+  it('rejects duplicate workspace identifiers', async () => {
+    api.getWorkspaces.mockReturnValue(of([engineering, engineering]));
+    await store.load();
+    expect(store.loaded()).toBe(false);
+    expect(store.workspaces()).toEqual([]);
+    expect(store.error()).not.toBe('');
   });
 });

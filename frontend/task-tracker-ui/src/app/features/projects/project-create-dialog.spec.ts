@@ -64,7 +64,10 @@ describe('ProjectCreateDialog', () => {
     };
   }
 
+  const identityVersion = signal(0);
+
   beforeEach(() => {
+    identityVersion.set(0);
     vi.resetAllMocks();
 
     userId.set('user-1');
@@ -87,7 +90,7 @@ describe('ProjectCreateDialog', () => {
       providers: [
         {
           provide: AuthService,
-          useValue: { userId }
+          useValue: { userId, identityVersion }
         },
         {
           provide: ProjectService,
@@ -477,5 +480,22 @@ describe('ProjectCreateDialog', () => {
 
     expect(dialogRef.close).toHaveBeenCalled();
     expect(dialogRef.close).not.toHaveBeenCalledWith(project);
+  });
+
+  it('blocks a dialog opened in an earlier session', async () => {
+    const { component } = await createDialog();
+    component.form.controls.name.setValue('New Project');
+    identityVersion.update(v => v + 1);
+    await component.submit();
+    expect(members.getMember).not.toHaveBeenCalled();
+    expect(api.createProject).not.toHaveBeenCalled();
+  });
+  it('blocks a write if membership changes while checking permissions', async () => {
+    const { component } = await createDialog();
+    component.form.controls.name.setValue('New Project');
+    members.getMember.mockReturnValue(of(membership('VIEWER')));
+    await component.submit();
+    expect(api.createProject).not.toHaveBeenCalled();
+    expect(component.error()).not.toBe('');
   });
 });

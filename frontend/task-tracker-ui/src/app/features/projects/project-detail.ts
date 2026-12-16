@@ -101,7 +101,8 @@ export class ProjectDetail {
   readonly error = signal('');
 
   readonly details = computed(() =>
-    this.resultUserId() === this.auth.userId()
+    this.resultUserId() === this.auth.userId() &&
+    this.resultVersion() === (this.auth.identityVersion?.() ?? 0)
       ? this.result()
       : null
   );
@@ -138,6 +139,8 @@ export class ProjectDetail {
       .toUpperCase() || 'P'
   );
 
+  private readonly resultVersion = signal(-1);
+
   constructor() {
     this.route.paramMap.pipe(
       map(params => params.get('projectId')),
@@ -155,6 +158,7 @@ export class ProjectDetail {
   async editProject(): Promise<void> {
     const data = this.details();
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     if (
       !data ||
@@ -186,7 +190,7 @@ export class ProjectDetail {
 
       if (
         updated &&
-        userId === this.auth.userId() &&
+        (!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0)) &&
         this.project()?.id === data.project.id
       ) {
         this.toast.success('Project updated successfully');
@@ -194,7 +198,7 @@ export class ProjectDetail {
         this.retry();
       }
     } catch {
-      if (userId === this.auth.userId()) {
+      if ((!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
         this.toast.error('Unable to open project dialog');
       }
     } finally {
@@ -205,6 +209,7 @@ export class ProjectDetail {
   async deleteProject(): Promise<void> {
     const data = this.details();
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     if (
       !data ||
@@ -233,7 +238,7 @@ export class ProjectDetail {
 
       if (
         !confirmed ||
-        userId !== this.auth.userId() ||
+        (this.destroyRef.destroyed || userId !== this.auth.userId() || sessionVersion !== (this.auth.identityVersion?.() ?? 0)) ||
         this.project()?.id !== data.project.id ||
         !this.canDelete()
       ) {
@@ -245,7 +250,7 @@ export class ProjectDetail {
       );
 
       if (
-        userId === this.auth.userId() &&
+        (!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0)) &&
         this.project()?.id === data.project.id
       ) {
         this.store.clear();
@@ -259,7 +264,7 @@ export class ProjectDetail {
       }
     } catch (error) {
       if (
-        userId !== this.auth.userId() ||
+        (this.destroyRef.destroyed || userId !== this.auth.userId() || sessionVersion !== (this.auth.identityVersion?.() ?? 0)) ||
         this.project()?.id !== data.project.id
       ) {
         return;
@@ -294,6 +299,7 @@ export class ProjectDetail {
 
   private load(projectId: string | null) {
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     this.loading.set(true);
     this.error.set('');
@@ -353,7 +359,8 @@ export class ProjectDetail {
         )
       ),
       map(details => {
-        if (userId === this.auth.userId()) {
+        if ((!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
+          this.resultVersion.set(sessionVersion);
           this.resultUserId.set(userId);
           this.result.set(details);
         }
@@ -362,7 +369,7 @@ export class ProjectDetail {
         return details;
       }),
       catchError(error => {
-        if (userId === this.auth.userId()) {
+        if ((!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
           this.error.set(this.getErrorMessage(error));
         }
 

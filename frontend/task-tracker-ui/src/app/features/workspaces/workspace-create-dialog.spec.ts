@@ -29,6 +29,7 @@ describe('WorkspaceCreateDialog', () => {
 
   function setup(existing: Workspace | null = null) {
     const userId = signal<string | null>('user-1');
+    const identityVersion = signal(0);
 
     const api = {
       createWorkspace: vi.fn().mockReturnValue(of(workspace)),
@@ -43,7 +44,7 @@ describe('WorkspaceCreateDialog', () => {
     TestBed.configureTestingModule({
       imports: [WorkspaceCreateDialog],
       providers: [
-        { provide: AuthService, useValue: { userId } },
+        { provide: AuthService, useValue: { userId, identityVersion } },
         { provide: WorkspaceService, useValue: api },
         { provide: DialogRef, useValue: dialogRef },
         { provide: DIALOG_DATA, useValue: existing }
@@ -61,7 +62,7 @@ describe('WorkspaceCreateDialog', () => {
       component: fixture.componentInstance,
       api,
       dialogRef,
-      userId
+      userId, identityVersion
     };
   }
 
@@ -408,5 +409,13 @@ describe('WorkspaceCreateDialog', () => {
     expect(dialogRef.close).toHaveBeenCalledOnce();
     expect(dialogRef.close).toHaveBeenCalledWith();
     expect(dialogRef.close).not.toHaveBeenCalledWith(workspace);
+  });
+
+  it('blocks a dialog opened in an earlier session', async () => {
+    const { component, api, identityVersion } = setup();
+    component.form.controls.name.setValue('New Workspace');
+    identityVersion.update(v => v + 1);
+    await component.submit();
+    expect(api.createWorkspace).not.toHaveBeenCalled();
   });
 });

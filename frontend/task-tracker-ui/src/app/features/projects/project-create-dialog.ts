@@ -61,6 +61,7 @@ export class ProjectCreateDialog {
 
   private readonly members = inject(WorkspaceMemberService);
   private readonly openedUserId = this.auth.userId();
+  private readonly openedVersion = this.auth.identityVersion?.() ?? 0;
 
   readonly editing = !!this.data.project;
 
@@ -101,10 +102,12 @@ export class ProjectCreateDialog {
     }
 
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     if (
       !userId ||
       userId !== this.openedUserId ||
+      sessionVersion !== this.openedVersion ||
       (
         !this.editing &&
         (
@@ -138,7 +141,7 @@ export class ProjectCreateDialog {
       );
 
       if (
-        userId !== this.auth.userId() ||
+        (userId !== this.auth.userId() || sessionVersion !== (this.auth.identityVersion?.() ?? 0)) ||
         membership.userId !== userId ||
         membership.workspaceId !== this.data.workspaceId ||
         (
@@ -181,7 +184,7 @@ export class ProjectCreateDialog {
       );
 
       if (
-        userId === this.auth.userId() &&
+        (userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0)) &&
         (
           this.editing ||
           this.store.workspaceId() === this.data.workspaceId
@@ -192,7 +195,7 @@ export class ProjectCreateDialog {
         this.dialogRef.close();
       }
     } catch (error) {
-      if (userId !== this.auth.userId()) {
+      if ((userId !== this.auth.userId() || sessionVersion !== (this.auth.identityVersion?.() ?? 0))) {
         this.dialogRef.close();
         return;
       }

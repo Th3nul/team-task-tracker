@@ -17,7 +17,7 @@
 
   @if (loading()) {
     <div class="ui-card state-card" role="status">
-      <div class="loading-spinner"></div>
+      <div class="loading-spinner ui-loading-spinner" aria-hidden="true"></div>
       <p>Loading project...</p>
     </div>
   } @else if (error()) {

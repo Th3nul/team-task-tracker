@@ -80,13 +80,14 @@ export class ProjectList {
 
   private async loadWorkspace(workspaceId: string): Promise<void> {
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     await this.store.load(workspaceId);
 
     if (
       this.destroyRef.destroyed ||
       !userId ||
-      userId !== this.auth.userId() ||
+      (this.destroyRef.destroyed || userId !== this.auth.userId() || sessionVersion !== (this.auth.identityVersion?.() ?? 0)) ||
       workspaceId !== this.workspaceId() ||
       workspaceId !== this.store.workspaceId()
     ) {
@@ -105,7 +106,7 @@ export class ProjectList {
 
       if (
         !this.destroyRef.destroyed &&
-        userId === this.auth.userId() &&
+        (!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0)) &&
         workspaceId === this.workspaceId() &&
         this.store.canCreate()
       ) {
@@ -117,6 +118,7 @@ export class ProjectList {
   async openCreateDialog(): Promise<void> {
     const workspace = this.store.workspace();
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     if (
       !workspace ||
@@ -147,7 +149,7 @@ export class ProjectList {
 
       if (
         project &&
-        userId === this.auth.userId() &&
+        (!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0)) &&
         workspace.id === this.workspaceId() &&
         workspace.id === this.store.workspaceId()
       ) {
@@ -157,7 +159,7 @@ export class ProjectList {
         await this.store.load(workspace.id);
       }
     } catch {
-      if (userId === this.auth.userId()) {
+      if ((!this.destroyRef.destroyed && userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
         this.toast.error('Unable to open project dialog');
       }
     } finally {

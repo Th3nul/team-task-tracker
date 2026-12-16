@@ -1,5 +1,5 @@
 <div
-  class="app-shell"
+  class="app-shell tt-grid"
   [class.sidebar-collapsed]="collapsed()"
   [class.mobile-open]="mobileOpen()"
   (keydown.escape)="closeMobileMenu()"
@@ -19,7 +19,7 @@
   }
 
   <aside
-    class="sidebar"
+    class="sidebar flex tt-column tt-min-w-0"
     id="main-sidebar"
     [cdkTrapFocus]="mobileOpen()"
     [cdkTrapFocusAutoCapture]="mobileOpen()"
@@ -27,25 +27,24 @@
     [attr.aria-modal]="mobileOpen() ? 'true' : null"
     [attr.aria-label]="mobileOpen() ? 'Navigation menu' : null"
   >
-    <div class="brand">
+    <div class="brand flex items-center justify-between">
       <a
         routerLink="/dashboard"
-        class="brand-link"
+        class="brand-link flex items-center tt-gap-10 tt-min-w-0"
         aria-label="Task Tracker home"
         (click)="closeMobileMenu()"
       >
-        <span class="brand-logo">
+        <span class="brand-logo tt-grid tt-no-shrink tt-place-center">
           <app-icon name="board" [size]="21" />
         </span>
 
-        <span class="brand-text">
+        <span class="brand-text flex tt-column">
           <strong>Task Tracker</strong>
           <small>Team workspace</small>
         </span>
       </a>
 
       <button
-        cdkFocusInitial
         class="ui-icon-button mobile-close"
         type="button"
         aria-label="Close navigation"
@@ -55,13 +54,13 @@
       </button>
     </div>
 
-    <nav class="navigation" aria-label="Main navigation">
+    <nav class="navigation tt-flex-1" aria-label="Main navigation">
       <div class="nav-section">
-        <p class="section-label">Workspace</p>
+        <p class="section-label tt-semibold">Workspace</p>
 
         @for (item of navigation; track item.route) {
           <a
-            class="nav-link"
+            class="nav-link flex items-center tt-gap-10"
             [routerLink]="item.route"
             routerLinkActive="active"
             ariaCurrentWhenActive="page"
@@ -76,11 +75,11 @@
       </div>
 
       <div class="nav-section">
-        <p class="section-label">Account</p>
+        <p class="section-label tt-semibold">Account</p>
 
         @for (item of accountNavigation; track item.route) {
           <a
-            class="nav-link"
+            class="nav-link flex items-center tt-gap-10"
             [routerLink]="item.route"
             routerLinkActive="active"
             ariaCurrentWhenActive="page"
@@ -97,24 +96,24 @@
 
     <div class="sidebar-footer">
       <a
-        class="account-summary"
+        class="account-summary flex items-center tt-gap-10 tt-min-w-0 tt-no-underline"
         routerLink="/profile"
         [attr.title]="currentProfile.fullName()"
         aria-label="Open your profile"
         (click)="closeMobileMenu()"
       >
-        <span class="account-avatar">
+        <span class="account-avatar items-center tt-no-shrink tt-semibold">
           {{ currentProfile.initials() }}
         </span>
 
-        <span class="account-details">
+        <span class="account-details flex tt-column tt-min-w-0">
           <strong>{{ currentProfile.fullName() }}</strong>
           <small>{{ auth.email() }}</small>
         </span>
       </a>
 
       <button
-        class="nav-link logout-button"
+        class="nav-link logout-button flex items-center tt-gap-10"
         type="button"
         aria-label="Sign out"
         title="Sign out"
@@ -128,7 +127,7 @@
       </button>
 
       <button
-        class="nav-link collapse-button"
+        class="nav-link collapse-button flex items-center tt-gap-10"
         type="button"
         [attr.aria-expanded]="!collapsed()"
         aria-controls="main-sidebar"
@@ -144,9 +143,9 @@
     </div>
   </aside>
 
-  <div class="main-area" [attr.inert]="mobileOpen() ? '' : null">
-    <header class="topbar">
-      <div class="header-left">
+  <div class="main-area tt-min-w-0" [attr.inert]="mobileOpen() ? '' : null">
+    <header class="topbar flex items-center justify-between">
+      <div class="header-left flex items-center tt-gap-10 tt-min-w-0">
         <button
           #mobileMenuButton
           class="ui-icon-button mobile-menu"
@@ -170,7 +169,7 @@
         </span>
       </div>
 
-      <div class="header-actions">
+      <div class="header-actions flex items-center tt-gap-10">
         <button
           class="ui-icon-button"
           type="button"
@@ -188,7 +187,7 @@
 
         <a
           routerLink="/profile"
-          class="avatar"
+          class="avatar tt-grid tt-place-center tt-semibold"
           aria-label="Open profile"
           [attr.title]="currentProfile.fullName()"
         >
@@ -197,7 +196,7 @@
       </div>
     </header>
 
-    <main class="page-content" id="main-content" tabindex="-1">
+    <main class="page-content tt-min-w-0" id="main-content" tabindex="-1">
       <router-outlet />
     </main>
   </div>

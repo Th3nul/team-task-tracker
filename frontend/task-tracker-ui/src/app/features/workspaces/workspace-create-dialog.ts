@@ -62,6 +62,9 @@ export class WorkspaceCreateDialog {
     }
   }
 
+  private readonly openedUserId = this.auth.userId();
+  private readonly openedVersion = this.auth.identityVersion?.() ?? 0;
+
   async submit(): Promise<void> {
     if (this.saving()) {
       return;
@@ -74,8 +77,13 @@ export class WorkspaceCreateDialog {
     }
 
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
-    if (!userId) {
+    if (
+      !userId ||
+      userId !== this.openedUserId ||
+      sessionVersion !== this.openedVersion
+    ) {
       this.error.set('Please sign in again.');
       return;
     }
@@ -98,7 +106,7 @@ export class WorkspaceCreateDialog {
           : this.api.createWorkspace(request)
       );
 
-      if (userId === this.auth.userId()) {
+      if ((userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
         this.dialogRef.close(workspace);
       } else {
         this.dialogRef.close();

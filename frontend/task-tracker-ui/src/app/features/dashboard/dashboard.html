@@ -1,5 +1,5 @@
 <section class="ui-page">
-  <header class="dashboard-header">
+  <header class="dashboard-header flex gap-4 justify-between tt-items-start">
     <div>
       <h1 class="ui-page-title">
         Welcome back, {{ profile.fullName() }}
@@ -21,14 +21,14 @@
     </button>
   </header>
 
-  <div class="summary-grid">
-    <div class="ui-card summary-card">
-      <div class="summary-label">
+  <div class="summary-grid gap-4 tt-grid">
+    <div class="ui-card summary-card flex gap-4 tt-column tt-items-start">
+      <div class="summary-label flex items-center justify-between tt-gap-3">
         Total workspaces
         <app-icon name="workspace" [size]="20" />
       </div>
 
-      <strong class="summary-value">
+      <strong class="summary-value tt-semibold tt-wrap-anywhere">
         @if (store.loading() && !store.loaded()) {
           ...
         } @else if (store.error() || !store.loaded()) {
@@ -41,8 +41,8 @@
       <p>Your accessible workspaces</p>
     </div>
 
-    <div class="ui-card summary-card">
-      <div class="summary-label">
+    <div class="ui-card summary-card flex gap-4 tt-column tt-items-start">
+      <div class="summary-label flex items-center justify-between tt-gap-3">
         Quick access
         <app-icon name="plus" [size]="20" />
       </div>
@@ -62,17 +62,17 @@
   </div>
 
   <section class="dashboard-section">
-    <div class="section-heading">
+    <div class="section-heading flex items-center justify-between tt-gap-3">
       <h2>Task overview</h2>
     </div>
 
     @if (overview.loading()) {
-      <div class="ui-card state-card" role="status">
-        <div class="loading-spinner"></div>
+      <div class="ui-card state-card flex items-center tt-column tt-gap-3 tt-text-center" role="status">
+        <div class="loading-spinner ui-loading-spinner" aria-hidden="true"></div>
         <p>Loading project and task statistics...</p>
       </div>
     } @else if (overview.error()) {
-      <div class="ui-card state-card" role="alert">
+      <div class="ui-card state-card flex items-center tt-column tt-gap-3 tt-text-center" role="alert">
         <h3>Statistics unavailable</h3>
         <p>{{ overview.error() }}</p>
         <button appButton variant="secondary"
@@ -81,33 +81,33 @@
         </button>
       </div>
     } @else if (overview.loaded()) {
-      <div class="task-summary-grid">
-        <div class="ui-card task-stat">
+      <div class="task-summary-grid gap-4 tt-grid">
+        <div class="ui-card task-stat flex tt-column">
           <span>Total projects</span>
           <strong>{{ overview.totalProjects() }}</strong>
         </div>
 
-        <div class="ui-card task-stat">
+        <div class="ui-card task-stat flex tt-column">
           <span>Total tasks</span>
           <strong>{{ overview.totalTasks() }}</strong>
         </div>
 
-        <div class="ui-card task-stat">
+        <div class="ui-card task-stat flex tt-column">
           <span>Assigned to me</span>
           <strong>{{ overview.myTasks().length }}</strong>
         </div>
 
-        <div class="ui-card task-stat">
+        <div class="ui-card task-stat flex tt-column">
           <span>High and urgent priority</span>
           <strong>{{ overview.highPriorityTasks().length }}</strong>
         </div>
 
-        <div class="ui-card task-stat">
+        <div class="ui-card task-stat flex tt-column">
           <span>Past due date</span>
           <strong>{{ overview.overdueTasks().length }}</strong>
         </div>
 
-        <div class="ui-card task-stat">
+        <div class="ui-card task-stat flex tt-column">
           <span>Due within 7 days</span>
           <strong>{{ overview.upcomingTasks().length }}</strong>
         </div>
@@ -117,12 +117,12 @@
         Deadline counts include all tasks, regardless of board column.
       </p>
 
-      <div class="dashboard-task-panels">
-        <section class="ui-card task-panel">
+      <div class="dashboard-task-panels gap-4 tt-grid">
+        <section class="ui-card task-panel tt-min-w-0">
           <h2>Assigned to me</h2>
 
           @for (task of overview.assignedPreview(); track task.id) {
-            <a class="dashboard-task-row"
+            <a class="dashboard-task-row flex items-center justify-between tt-no-underline"
               [routerLink]="['/projects', task.projectId, 'tasks']">
               <div>
                 <strong>{{ task.title }}</strong>
@@ -132,7 +132,7 @@
                 </small>
               </div>
 
-              <span class="dashboard-priority"
+              <span class="dashboard-priority tt-no-shrink"
                 [class.urgent]="task.priority === 'URGENT'"
                 [class.high]="task.priority === 'HIGH'">
                 {{ task.priority }}
@@ -143,18 +143,18 @@
           }
         </section>
 
-        <section class="ui-card task-panel">
+        <section class="ui-card task-panel tt-min-w-0">
           <h2>Upcoming deadlines</h2>
 
           @for (task of overview.upcomingTasks().slice(0, 5); track task.id) {
-            <a class="dashboard-task-row"
+            <a class="dashboard-task-row flex items-center justify-between tt-no-underline"
               [routerLink]="['/projects', task.projectId, 'tasks']">
               <div>
                 <strong>{{ task.title }}</strong>
                 <small>{{ overview.projectName(task.projectId) }}</small>
               </div>
 
-              <span class="dashboard-deadline">{{ task.dueDate }}</span>
+              <span class="dashboard-deadline tt-no-shrink">{{ task.dueDate }}</span>
             </a>
           } @empty {
             <p class="dashboard-empty">No upcoming deadlines.</p>
@@ -163,14 +163,14 @@
       </div>
 
       <section class="dashboard-section">
-        <div class="section-heading">
+        <div class="section-heading flex items-center justify-between tt-gap-3">
           <h2>Recent projects</h2>
         </div>
 
         <div class="ui-card dashboard-project-list">
           @for (project of overview.recentProjects(); track project.id) {
-            <div class="dashboard-project-row">
-              <div class="dashboard-project-info">
+            <div class="dashboard-project-row flex items-center justify-between">
+              <div class="dashboard-project-info tt-flex-1 tt-min-w-0">
                 <a [routerLink]="['/projects', project.id]">
                   {{ project.name }}
                 </a>
@@ -179,7 +179,7 @@
                 </small>
               </div>
 
-              <div class="dashboard-project-actions">
+              <div class="dashboard-project-actions flex">
                 <a [routerLink]="['/projects', project.id, 'tasks']">
                   Tasks
                 </a>
@@ -198,7 +198,7 @@
   </section>
 
   <section class="dashboard-section">
-    <div class="section-heading">
+    <div class="section-heading flex items-center justify-between tt-gap-3">
       <h2>Recent workspaces</h2>
 
       <a routerLink="/workspaces">
@@ -208,12 +208,12 @@
     </div>
 
     @if (store.loading()) {
-      <div class="ui-card state-card" role="status">
-        <div class="loading-spinner"></div>
+      <div class="ui-card state-card flex items-center tt-column tt-gap-3 tt-text-center" role="status">
+        <div class="loading-spinner ui-loading-spinner" aria-hidden="true"></div>
         <p>Loading your workspaces...</p>
       </div>
     } @else if (store.error()) {
-      <div class="ui-card state-card" role="alert">
+      <div class="ui-card state-card flex items-center tt-column tt-gap-3 tt-text-center" role="alert">
         <app-icon name="alert" [size]="28" />
 
         <h3>Unable to load workspaces</h3>
@@ -231,7 +231,7 @@
       </div>
     } @else if (store.loaded()) {
       @if (store.recentWorkspaces().length === 0) {
-        <div class="ui-card state-card">
+        <div class="ui-card state-card flex items-center tt-column tt-gap-3 tt-text-center">
           <app-icon name="workspace" [size]="36" />
 
           <h3>No workspaces yet</h3>
@@ -255,14 +255,14 @@
             track workspace.id
           ) {
             <a
-              class="workspace-row"
+              class="workspace-row flex gap-4 items-center tt-no-underline"
               [routerLink]="['/workspaces', workspace.id]"
             >
-              <span class="workspace-avatar">
+              <span class="workspace-avatar tt-grid tt-no-shrink tt-place-center tt-semibold">
                 {{ initials(workspace.name) }}
               </span>
 
-              <div class="workspace-content">
+              <div class="workspace-content tt-flex-1 tt-min-w-0">
                 <strong>{{ workspace.name }}</strong>
 
                 <p>
@@ -283,24 +283,24 @@
   </section>
 
   <section class="dashboard-section">
-    <div class="section-heading">
+    <div class="section-heading flex items-center justify-between tt-gap-3">
       <h2>Quick navigation</h2>
     </div>
 
     <div class="ui-card navigation-list">
-      <a class="navigation-row" routerLink="/workspaces">
+      <a class="navigation-row flex gap-4 items-center tt-no-underline" routerLink="/workspaces">
         <app-icon name="workspace" [size]="20" />
         <span>Manage workspaces</span>
         <app-icon name="chevronRight" [size]="16" />
       </a>
 
-      <a class="navigation-row" routerLink="/profile">
+      <a class="navigation-row flex gap-4 items-center tt-no-underline" routerLink="/profile">
         <app-icon name="user" [size]="20" />
         <span>Your profile</span>
         <app-icon name="chevronRight" [size]="16" />
       </a>
 
-      <a class="navigation-row" routerLink="/settings">
+      <a class="navigation-row flex gap-4 items-center tt-no-underline" routerLink="/settings">
         <app-icon name="settings" [size]="20" />
         <span>Settings</span>
         <app-icon name="chevronRight" [size]="16" />

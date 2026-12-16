@@ -24,3 +24,25 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Temporary development reports
+/*-inspection.txt
+/*-testing.txt
+/*-regression.txt
+/*-preparation.txt
+/*-audit.txt
+/*-optimization.txt
+/*-verification.txt
+/bundle-stats.json
+# Playwright generated artifacts
+playwright-report/
+test-results/
+blob-report/
+playwright/.auth/
+# Test coverage
+coverage/
+
+# Additional generated reports
+/accessibility-audit.json
+/auth-optimization-build.txt
+/auth-optimization-tests.txt

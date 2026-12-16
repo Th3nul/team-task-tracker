@@ -76,7 +76,10 @@ describe('ProjectStore', () => {
     getMember: vi.fn()
   };
 
+  const identityVersion = signal(0);
+
   beforeEach(() => {
+    identityVersion.set(0);
     vi.resetAllMocks();
 
     userId = signal<string | null>('user-1');
@@ -98,7 +101,7 @@ describe('ProjectStore', () => {
         ProjectStore,
         {
           provide: AuthService,
-          useValue: { userId }
+          useValue: { userId, identityVersion }
         },
         {
           provide: ProjectService,
@@ -563,6 +566,39 @@ describe('ProjectStore', () => {
     await store.load('   ');
 
     expect(api.getProjects).not.toHaveBeenCalled();
+    expect(store.projects()).toEqual([]);
+    expect(store.canManage()).toBe(false);
+  });
+
+  it('revokes cached management rights after a session change', async () => {
+    await store.load(workspace.id);
+    identityVersion.update(v => v + 1);
+    expect(store.canManage()).toBe(false);
+    expect(store.projects()).toEqual([]);
+    expect(store.role()).toBeNull();
+  });
+  it('rejects duplicate project identifiers', async () => {
+    api.getProjects.mockReturnValue(of([project, project]));
+    await store.load(workspace.id);
+    expect(store.loaded()).toBe(false);
+    expect(store.canManage()).toBe(false);
+    expect(store.projects()).toEqual([]);
+  });
+  it('rejects unknown membership roles', async () => {
+    members.getMember.mockReturnValue(of({...membership, role: 'UNKNOWN'}));
+    await store.load(workspace.id);
+    expect(store.loaded()).toBe(false);
+    expect(store.role()).toBeNull();
+    expect(store.error()).not.toBe('');
+  });
+  it('ignores pending project data after a session change', async () => {
+    const response = new Subject<Project[]>();
+    api.getProjects.mockReturnValue(response);
+    const pending = store.load(workspace.id);
+    identityVersion.update(v => v + 1);
+    response.next([project]);
+    response.complete();
+    await pending;
     expect(store.projects()).toEqual([]);
     expect(store.canManage()).toBe(false);
   });

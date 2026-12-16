@@ -1,1 +1,21 @@
-<p>settings works!</p>
+<section class="ui-page">
+  <header class="ui-page-header">
+    <div>
+      <h1 class="ui-page-title">Settings</h1>
+      <p class="ui-page-description">Manage your personal preferences.</p>
+    </div>
+  </header>
+  <section class="ui-card settings-card" aria-labelledby="appearance-title">
+    <h2 id="appearance-title">Appearance</h2>
+    <p class="text-secondary">Choose how Task Tracker looks on this browser.</p>
+    <div class="theme-options" role="group" aria-label="Color theme">
+      <button type="button" class="theme-option" [attr.aria-pressed]="theme.theme() === 'light'" (click)="theme.setTheme('light')">Light</button>
+      <button type="button" class="theme-option" [attr.aria-pressed]="theme.theme() === 'dark'" (click)="theme.setTheme('dark')">Dark</button>
+    </div>
+  </section>
+  <section class="ui-card settings-card" aria-labelledby="account-title">
+    <h2 id="account-title">Account</h2>
+    <p class="text-secondary">View your account information and update your display name.</p>
+    <a class="profile-link" routerLink="/profile">Manage profile</a>
+  </section>
+</section>

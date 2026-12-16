@@ -1,10 +1,12 @@
+import { signal } from '@angular/core';
+import { AuthService } from '../auth/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting
 } from '@angular/common/http/testing';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Observable } from 'rxjs';
 
 import {
@@ -28,6 +30,7 @@ import { environment } from '../../../environments/environment';
 
 describe('REST API services', () => {
   let http: HttpTestingController;
+  const identityVersion = signal(0);
 
   const base = environment.apiBaseUrl;
   const workspaceId = 'workspace-1';
@@ -66,8 +69,10 @@ describe('REST API services', () => {
   };
 
   beforeEach(() => {
+    identityVersion.set(0);
     TestBed.configureTestingModule({
       providers: [
+        { provide: AuthService, useValue: { userId: signal('user-1'), identityVersion } },
         provideHttpClient(),
         provideHttpClientTesting()
       ]
@@ -144,6 +149,55 @@ describe('REST API services', () => {
         TestBed.inject(WorkspaceService).getWorkspaces(),
         'GET', '/workspaces'
       );
+    });
+
+    it('shares simultaneous workspace list requests', () => {
+      const service = TestBed.inject(WorkspaceService);
+      const first = vi.fn();
+      const second = vi.fn();
+      service.getWorkspaces().subscribe(first);
+      service.getWorkspaces().subscribe(second);
+      http.expectOne(`${base}/workspaces`).flush([]);
+      expect(first).toHaveBeenCalledWith([]);
+      expect(second).toHaveBeenCalledWith([]);
+      service.getWorkspaces().subscribe();
+      http.expectOne(`${base}/workspaces`).flush([]);
+    });
+
+    it('does not share requests across session changes', () => {
+      const service = TestBed.inject(WorkspaceService);
+      const error = vi.fn();
+      service.getWorkspaces().subscribe({ error });
+      const previous = http.expectOne(`${base}/workspaces`);
+      identityVersion.update(v => v + 1);
+      const next = vi.fn();
+      service.getWorkspaces().subscribe(next);
+      http.expectOne(`${base}/workspaces`).flush([]);
+      previous.flush([]);
+      expect(error).toHaveBeenCalledOnce();
+      expect(next).toHaveBeenCalledWith([]);
+    });
+
+    it('allows retry after a shared request fails', () => {
+      const service = TestBed.inject(WorkspaceService);
+      const error = vi.fn();
+      service.getWorkspaces().subscribe({ error });
+      service.getWorkspaces().subscribe({ error });
+      http.expectOne(`${base}/workspaces`).flush(null, { status: 500, statusText: 'Error' });
+      expect(error).toHaveBeenCalledTimes(2);
+      service.getWorkspaces().subscribe();
+      http.expectOne(`${base}/workspaces`).flush([]);
+    });
+
+    it('does not reuse a pending list after a workspace write', () => {
+      const service = TestBed.inject(WorkspaceService);
+      service.getWorkspaces().subscribe();
+      const previous = http.expectOne(`${base}/workspaces`);
+      service.createWorkspace(workspace).subscribe();
+      http.expectOne(`${base}/workspaces`).flush({ id: 'new' });
+      service.getWorkspaces().subscribe();
+      http.expectOne(`${base}/workspaces`).flush([]);
+      previous.flush([]);
     });
 
     it('gets a workspace', () => {

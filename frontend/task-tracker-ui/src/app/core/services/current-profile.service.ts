@@ -17,17 +17,40 @@ export class CurrentProfileService {
   private readonly api = inject(ProfileService);
 
   private readonly current = signal<Profile | null>(null);
+  private readonly ownerId = signal<string | null>(null);
+  private readonly ownerVersion = signal(-1);
+
+  private readonly loadingState = signal(false);
+  private readonly errorState = signal('');
+
+  private requestId = 0;
+
+  private identityVersion(): number {
+    return this.auth.identityVersion?.() ?? 0;
+  }
+
+  private readonly active = computed(() =>
+    this.ownerId() !== null &&
+    this.ownerId() === this.auth.userId() &&
+    this.ownerVersion() === this.identityVersion()
+  );
 
   readonly profile = computed(() => {
     const profile = this.current();
 
-    return profile?.id === this.auth.userId()
+    return this.active() &&
+      profile?.id === this.auth.userId()
       ? profile
       : null;
   });
 
-  readonly loading = signal(false);
-  readonly error = signal('');
+  readonly loading = computed(() =>
+    this.active() && this.loadingState()
+  );
+
+  readonly error = computed(() =>
+    this.active() ? this.errorState() : ''
+  );
 
   readonly fullName = computed(() => {
     const metadataName =
@@ -51,7 +74,30 @@ export class CurrentProfileService {
       .toUpperCase() || 'U'
   );
 
-  private requestId = 0;
+  private begin(userId: string, version: number): number {
+    if (
+      this.ownerId() !== userId ||
+      this.ownerVersion() !== version
+    ) {
+      this.current.set(null);
+      this.errorState.set('');
+    }
+
+    this.ownerId.set(userId);
+    this.ownerVersion.set(version);
+
+    return ++this.requestId;
+  }
+
+  private isCurrent(
+    requestId: number,
+    userId: string,
+    version: number
+  ): boolean {
+    return requestId === this.requestId &&
+      userId === this.auth.userId() &&
+      version === this.identityVersion();
+  }
 
   async load(): Promise<void> {
     const userId = this.auth.userId();
@@ -61,31 +107,36 @@ export class CurrentProfileService {
       return;
     }
 
-    const requestId = ++this.requestId;
+    const version = this.identityVersion();
+    const requestId = this.begin(userId, version);
 
-    this.loading.set(true);
-    this.error.set('');
+    this.loadingState.set(true);
+    this.errorState.set('');
 
     try {
       const profile = await firstValueFrom(
         this.api.getProfile()
       );
 
-      if (
-        requestId === this.requestId &&
-        userId === this.auth.userId()
-      ) {
-        this.current.set(profile);
+      if (!this.isCurrent(requestId, userId, version)) {
+        return;
       }
+
+      if (profile.id !== userId) {
+        this.current.set(null);
+        throw new Error('Invalid profile response.');
+      }
+
+      this.current.set(profile);
     } catch {
-      if (requestId === this.requestId) {
-        this.error.set(
+      if (this.isCurrent(requestId, userId, version)) {
+        this.errorState.set(
           'Unable to load your profile. Please try again.'
         );
       }
     } finally {
-      if (requestId === this.requestId) {
-        this.loading.set(false);
+      if (this.isCurrent(requestId, userId, version)) {
+        this.loadingState.set(false);
       }
     }
   }
@@ -97,9 +148,10 @@ export class CurrentProfileService {
       throw new Error('Authentication required.');
     }
 
-    const requestId = ++this.requestId;
+    const version = this.identityVersion();
+    const requestId = this.begin(userId, version);
 
-    this.loading.set(false);
+    this.loadingState.set(false);
 
     const profile = await firstValueFrom(
       this.api.updateProfile({
@@ -107,19 +159,24 @@ export class CurrentProfileService {
       })
     );
 
-    if (
-      requestId === this.requestId &&
-      userId === this.auth.userId()
-    ) {
-      this.current.set(profile);
-      this.error.set('');
+    if (!this.isCurrent(requestId, userId, version)) {
+      throw new Error('Profile context has changed.');
     }
+
+    if (profile.id !== userId) {
+      throw new Error('Invalid profile response.');
+    }
+
+    this.current.set(profile);
+    this.errorState.set('');
   }
 
   clear(): void {
     this.requestId++;
     this.current.set(null);
-    this.loading.set(false);
-    this.error.set('');
+    this.ownerId.set(null);
+    this.ownerVersion.set(-1);
+    this.loadingState.set(false);
+    this.errorState.set('');
   }
 }

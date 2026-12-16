@@ -34,7 +34,10 @@ describe('CurrentProfileService', () => {
     updateProfile: vi.fn()
   };
 
+  const identityVersion = signal(0);
+
   beforeEach(() => {
+    identityVersion.set(0);
     vi.resetAllMocks();
 
     userId.set('test-user-id');
@@ -54,7 +57,7 @@ describe('CurrentProfileService', () => {
         CurrentProfileService,
         {
           provide: AuthService,
-          useValue: { userId, email, user }
+          useValue: { userId, identityVersion, email, user }
         },
         {
           provide: ProfileService,
@@ -243,5 +246,41 @@ describe('CurrentProfileService', () => {
     await pending;
 
     expect(service.profile()).toBeNull();
+  });
+
+  it('hides cached profile after a same-user session change', async () => {
+    await service.load();
+    identityVersion.update(v => v + 1);
+    expect(service.profile()).toBeNull();
+    expect(service.loading()).toBe(false);
+  });
+  it('rejects a profile belonging to another user', async () => {
+    api.getProfile.mockReturnValue(of({...profile, id: 'other-user'}));
+    await service.load();
+    expect(service.profile()).toBeNull();
+    expect(service.error()).not.toBe('');
+  });
+  it('ignores a pending profile load from an earlier session', async () => {
+    const response = new Subject<Profile>();
+    api.getProfile.mockReturnValue(response);
+    const pending = service.load();
+    identityVersion.update(v => v + 1);
+    response.next(profile);
+    await pending;
+    expect(service.profile()).toBeNull();
+  });
+  it('rejects a stale profile update', async () => {
+    const response = new Subject<Profile>();
+    api.updateProfile.mockReturnValue(response);
+    const pending = service.update('New Name');
+    const assertion = expect(pending).rejects.toThrow('Profile context has changed.');
+    identityVersion.update(v => v + 1);
+    response.next(profile);
+    await assertion;
+    expect(service.profile()).toBeNull();
+  });
+  it('rejects an update response for another user', async () => {
+    api.updateProfile.mockReturnValue(of({...profile, id: 'other-user'}));
+    await expect(service.update('New Name')).rejects.toThrow('Invalid profile response.');
   });
 });

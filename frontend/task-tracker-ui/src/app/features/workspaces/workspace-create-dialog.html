@@ -53,11 +53,12 @@
         formControlName="description"
         placeholder="What is this workspace for?"
         rows="4"
+        aria-describedby="workspace-description-count"
         maxlength="1000"
         [readOnly]="saving()"
       ></textarea>
 
-      <span class="character-count">
+      <span class="character-count" id="workspace-description-count">
         {{ form.controls.description.value.length }}/1000
       </span>
     </div>

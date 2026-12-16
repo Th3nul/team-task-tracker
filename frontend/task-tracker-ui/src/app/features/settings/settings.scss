@@ -1,0 +1,7 @@
+.settings-card { max-width: 720px; margin-bottom: var(--space-4); overflow-wrap: anywhere; }
+h2 { font-size: var(--font-md); margin-bottom: var(--space-2); }
+.theme-options { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+.theme-option, .profile-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); }
+.theme-option[aria-pressed='true'] { border-color: var(--color-info); background: var(--color-primary-soft); font-weight: 600; }
+.profile-link { margin-top: var(--space-4); }
+.theme-option:hover, .profile-link:hover { background: var(--color-hover); }

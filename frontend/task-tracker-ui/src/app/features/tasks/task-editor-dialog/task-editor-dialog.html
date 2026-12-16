@@ -45,11 +45,14 @@
           placeholder="What needs to be done?"
           autocomplete="off"
           cdkFocusInitial
+          aria-required="true"
+          aria-describedby="task-title-error"
           [attr.aria-invalid]="
             form.controls.title.touched &&
             form.controls.title.invalid
           " />
 
+        <div id="task-title-error">
         @if (
           form.controls.title.touched &&
           form.controls.title.invalid
@@ -58,6 +61,7 @@
             Enter a valid title of up to 200 characters.
           </small>
         }
+        </div>
       </div>
 
       <div class="field">
@@ -86,7 +90,9 @@
 
           <select
             id="task-column"
-            formControlName="columnId">
+            formControlName="columnId"
+            aria-required="true"
+            [attr.aria-invalid]="form.controls.columnId.touched && form.controls.columnId.invalid">
 
             <option value="" disabled>
               Select a column

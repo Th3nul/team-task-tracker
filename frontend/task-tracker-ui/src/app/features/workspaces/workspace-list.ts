@@ -48,6 +48,7 @@ export class WorkspaceList implements OnInit {
     }
 
     const userId = this.auth.userId();
+    const sessionVersion = this.auth.identityVersion?.() ?? 0;
 
     if (!userId) {
       return;
@@ -67,13 +68,13 @@ export class WorkspaceList implements OnInit {
         }).closed
       );
 
-      if (workspace && userId === this.auth.userId()) {
+      if (workspace && (userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
         this.query.set('');
         this.toast.success('Workspace created successfully');
         await this.store.load();
       }
     } catch {
-      if (userId === this.auth.userId()) {
+      if ((userId === this.auth.userId() && sessionVersion === (this.auth.identityVersion?.() ?? 0))) {
         this.toast.error('Unable to open workspace dialog');
       }
     } finally {

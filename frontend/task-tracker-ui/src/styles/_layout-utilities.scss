@@ -1,0 +1,14 @@
+.tt-column { flex-direction: column; }
+.tt-min-w-0 { min-width: 0; }
+.tt-no-shrink { flex-shrink: 0; }
+.tt-gap-3 { gap: var(--space-3); }
+.tt-grid { display: grid; }
+.tt-place-center { place-items: center; }
+.tt-wrap-anywhere { overflow-wrap: anywhere; }
+.tt-flex-1 { flex: 1; }
+.tt-items-start { align-items: flex-start; }
+.tt-gap-10 { gap: 10px; }
+.tt-text-center { text-align: center; }
+.tt-flex-wrap { flex-wrap: wrap; }
+.tt-no-underline { text-decoration: none; }
+.tt-semibold { font-weight: 600; }
